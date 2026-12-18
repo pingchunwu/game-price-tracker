@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runScan, parseYahooItemMd, yahooIds, parseFeebee } from '../lib/scan.js';
+import { DEFAULT_GAMES } from '../lib/defaults.js';
+import * as F from './fixtures.js';
+
+const gow = DEFAULT_GAMES.find((g) => g.id === 'g1');
+
+function fakeFetcher(log = []) {
+  return async (url) => {
+    log.push(url);
+    const u = new URL(url);
+    if (u.pathname.endsWith('/core/prod')) return u.searchParams.get('q').includes('中古') ? { Rows: [{ Id: '22401000000009', StockStatus: 1 }] } : F.rutenSearch;
+    if (u.pathname.endsWith('/prod/v2/index.php/prod')) return u.searchParams.get('id') === '22401000000009' ? F.rutenProdsPricey : F.rutenProds;
+    if (u.pathname === '/search/auction/product') return F.yahooSearchHtml;
+    const m = u.pathname.match(/^\/item\/(\d+)\/index\.md$/);
+    if (m) return F.yahooItemMd[m[1]];
+    if (u.host === 'feebee.com.tw') return F.feebeeHtml;
+    throw new Error('unexpected ' + url);
+  };
+}
+
+test('yahoo helpers', () => {
+  assert.deepEqual(yahooIds(F.yahooSearchHtml), ['101780048032', '101700000002']);
+  const it = parseYahooItemMd(F.yahooItemMd['101780048032']);
+  assert.equal(it.title, '【遺珍堂】PS5 戰神 諸神黃昏 中文版 二手');
+  assert.equal(it.price, 300);
+  assert.equal(it.stock, 'low_stock');
+});
+
+test('runScan finds in-range and close listings, filters junk, sorts by price', async () => {
+  const log = [];
+  const game = { ...gow, platforms: ['PS5'] };
+  const r = await runScan([game], { fetcher: fakeFetcher(log), sources: ['ruten', 'yahoo'] });
+  const g = r.games.g1;
+  assert.deepEqual(g.matches.map((m) => [m.source, m.price]), [['yahoo', 300], ['ruten', 690]]);
+  assert.deepEqual(g.close.map((m) => m.price), []);
+  assert.equal(g.matches[1].url, 'https://www.ruten.com.tw/item/22514110452007/');
+  assert.equal(g.matches[1].shipping, 60);
+  assert.deepEqual(r.status, { ruten: { ok: 1, failed: 0, errors: [] }, yahoo: { ok: 1, failed: 0, errors: [] } });
+  // the Yahoo search carries the price limits so the site filters for us
+  const y = new URL(log.find((u) => u.includes('/search/auction/')));
+  assert.equal(y.searchParams.get('maxp'), '840');
+  assert.equal(y.searchParams.get('p'), '諸神黃昏 PS5');
+  // one plain Ruten search; used copies are picked by the title check, so listings that never write 二手 still show
+  const rq = log.filter((u) => u.includes('/core/prod')).map((u) => new URL(u).searchParams.get('q'));
+  assert.deepEqual(rq, ['諸神黃昏 PS5']);
+});
+
+test('a failing source is reported, the other still works', async () => {
+  const base = fakeFetcher();
+  const fetcher = async (url, kind) => { if (url.includes('yahoo')) throw new Error('HTTP 403 tw.bid.yahoo.com'); return base(url, kind); };
+  const r = await runScan([{ ...gow, platforms: ['PS5'] }], { fetcher, sources: ['ruten', 'yahoo'] });
+  assert.equal(r.status.yahoo.failed, 1);
+  assert.match(r.status.yahoo.errors[0], /403/);
+  assert.deepEqual(r.games.g1.matches.map((m) => m.price), [690]);
+});
+
+test('paused games and min price are respected', async () => {
+  const games = [{ ...gow, platforms: ['PS5'], min: 500 }, { ...gow, id: 'g2', enabled: false }];
+  const r = await runScan(games, { fetcher: fakeFetcher(), sources: ['ruten', 'yahoo'] });
+  assert.deepEqual(r.games.g1.matches.map((m) => m.price), [690]);
+  assert.deepEqual(r.games.g2.matches, []);
+});
+
+test('feebee parser reads titles, prices, shops and links', () => {
+  const rows = parseFeebee(F.feebeeHtml);
+  assert.equal(rows.length, 6);
+  assert.deepEqual(rows[0], { title: '[PS5]戰神 諸神黃昏 二手', price: 700, shop: 'iOPEN Mall', seller: 'e04g8', restocking: false, url: 'https://feebee.com.tw/rd/tok700x' });
+  assert.equal(rows[1].restocking, true);
+  assert.equal(rows[5].price, 1200);
+});
+
+test('feebee adds Shopee listings, skips out of stock, 露天 copies and junk', async () => {
+  const log = [];
+  const r = await runScan([{ ...gow, platforms: ['PS5'] }], { fetcher: fakeFetcher(log) });
+  const fb = r.games.g1.matches.filter((m) => m.source === 'feebee');
+  // the iOPEN copy says neither 中文 nor another language, so it counts (like the user's 赤血沙漠 find on iOPEN Mall)
+  assert.deepEqual(fb.map((m) => [m.price, m.shop]), [[680, '蝦皮購物精選 - 哈比星球'], [700, 'iOPEN Mall - e04g8']]);
+  assert.deepEqual(r.status.feebee, { ok: 1, failed: 0, errors: [] });
+  const u = log.find((x) => x.includes('feebee.com.tw'));
+  assert.equal(u, 'https://feebee.com.tw/s/' + encodeURIComponent('諸神黃昏 PS5') + '/?sort=p&pl=1&ph=840');
+});
+
+test('a blocked feebee page is reported as failed', async () => {
+  const base = fakeFetcher();
+  const fetcher = async (url, kind) => (url.includes('feebee') ? '{"message":"Rate limit exceeded"}' : base(url, kind));
+  const r = await runScan([{ ...gow, platforms: ['PS5'] }], { fetcher });
+  assert.equal(r.status.feebee.failed, 1);
+  assert.match(r.status.feebee.errors[0], /blocked or changed/);
+});
+
+test('polite fetcher retries 露天 429s', async () => {
+  const { politeFetcher } = await import('../lib/scan.js');
+  let n = 0;
+  const f = politeFetcher(async () => { if (++n < 3) throw new Error('HTTP 429 rtapi.ruten.com.tw'); return 'ok'; }, { gapMs: 1, backoffMs: 1 });
+  assert.equal(await f('https://rtapi.ruten.com.tw/x'), 'ok');
+  assert.equal(n, 3);
+});
+
+test('polite fetcher stops asking 露天 after it keeps refusing', async () => {
+  const { politeFetcher } = await import('../lib/scan.js');
+  let n = 0;
+  const f = politeFetcher(async () => { n++; throw new Error('HTTP 429 rtapi.ruten.com.tw'); }, { gapMs: 1, backoffMs: 1, retries: 1 });
+  for (let i = 0; i < 5; i++) await f('https://rtapi.ruten.com.tw/x').catch(() => {});
+  assert.equal(n, 6); // 3 refused calls x 2 tries, then no more calls
+});

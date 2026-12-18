@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["hnd1"],
+  "functions": {
+    "api/**/*.js": { "maxDuration": 300 }
+  },
+  "crons": [
+    { "path": "/api/scan", "schedule": "0 0 * * *" }
+  ]
+}

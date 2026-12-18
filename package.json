@@ -1,0 +1,12 @@
+{
+  "name": "game-price-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "二手遊戲價格追蹤 — watch Taiwan used-game prices on 露天 and Yahoo 拍賣",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "scan": "node scripts/scan-local.mjs"
+  }
+}

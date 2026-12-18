@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14213d">
+<title>二手遊戲價格追蹤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0c1222);--card:light-dark(#fff,#141c30);--ink:light-dark(#14213d,#e8ecf6);--mute:light-dark(#5b6785,#9aa6c4);--line:light-dark(#dde3ef,#26304a);--band:#14213d;--acc:#ff6b2c;--blue:#2d6cdf;--ok:light-dark(#0f7b4f,#4fd39a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--band);color:#fff;padding:20px 16px 18px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font:700 clamp(26px,6vw,38px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0}
+h1 small{display:block;font:500 14px/1.4 "Space Grotesk",sans-serif;opacity:.7;margin-top:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.meta{font-size:14px;opacity:.85;flex:1 1 200px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{padding:18px 0 40px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sum b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif}
+.sum span{font-size:13px;color:var(--mute)}
+.game{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.game.hit{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.gh{padding:12px 14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.gh h2{font-size:17px;margin:0;flex:1 1 220px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line);white-space:nowrap}
+.tag.src-ruten{color:#c2410c}.tag.src-yahoo{color:#6d28d9}.tag.src-feebee{color:#a16207}
+.target{font:600 14px "Space Grotesk",sans-serif;color:var(--mute)}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.price{font:700 22px/1 "Space Grotesk",sans-serif;color:var(--acc)}
+.close .price{color:var(--mute);font-size:18px}
+.t{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.more{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px 12px;border-top:1px solid var(--line)}
+.more a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px}
+.row a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:var(--blue);color:#fff;text-decoration:none;font-size:14px;white-space:nowrap}
+.none{padding:10px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+details.near summary{padding:8px 14px;font-size:13px;color:var(--mute);cursor:pointer;border-top:1px solid var(--line)}
+.note{background:light-dark(#fff4e5,#2b2113);border:1px solid light-dark(#ffd8a8,#5c4520);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.err{background:light-dark(#fdecec,#3a1717);border-color:light-dark(#f5b5b5,#7a2e2e)}
+.status{font-size:13px;color:var(--mute);margin-top:22px}
+.status summary{cursor:pointer}
+/* editor */
+.ed-row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.ed-row .grow{flex:1}
+.ed-row .off{opacity:.5}
+.ed-row small{display:block;color:var(--mute);font-size:13px}
+form.edit{background:var(--card);border:2px solid var(--blue);border-radius:14px;padding:14px;margin-bottom:12px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+label em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+textarea{min-height:64px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-weight:400;cursor:pointer}
+.chips input{width:18px;height:18px}
+.check{display:flex;align-items:center;gap:8px;font-weight:400}
+.check input{width:20px;height:20px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.login{max-width:380px;margin:30px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.hidden{display:none!important}
+@media(max-width:520px){.row{grid-template-columns:70px minmax(0,1fr)}.row a{grid-column:2;justify-self:start}.price{font-size:19px}.sum b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>二手遊戲價格追蹤<small>Used game price tracker · 露天 + Yahoo 拍賣 + 飛比</small></h1>
+    <div class="bar" id="topbar">
+      <div class="meta" id="meta">載入中… Loading…</div>
+      <button class="btn pri hidden" id="scanBtn" type="button">立即掃描 Scan now</button>
+      <button class="btn ghost hidden" id="editBtn" type="button">編輯清單 Edit list</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="login hidden" id="login">
+    <label>密碼 Password<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">進入 Enter</button>
+    <div id="loginMsg" class="sub"></div>
+  </form>
+
+  <div id="msg"></div>
+
+  <section id="results" class="hidden">
+    <div class="sum" id="sum"></div>
+    <div id="list"></div>
+    <details class="status" id="status"></details>
+  </section>
+
+  <section id="editor" class="hidden">
+    <div class="acts" style="margin-bottom:12px">
+      <button class="btn pri" type="button" id="saveBtn">儲存 Save</button>
+      <button class="btn" type="button" id="addBtn">新增遊戲 Add game</button>
+      <button class="btn" type="button" id="doneBtn">返回 Back</button>
+    </div>
+    <div id="edMsg"></div>
+    <div id="edList"></div>
+    <p class="sub">每款遊戲各平台都會在露天、Yahoo 拍賣和飛比各搜一次。標題寫「全新」或寫了日文、英文等其他語言版本（沒寫中文）的會略過；沒寫的都算。上限以上 20% 內的列為「差一點」。 Each game is searched on all three sites for each platform. Listings marked new, or a non-Chinese version, are skipped; listings that don't say are kept. Up to 20% above your max shows as “close”.</p>
+  </section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PLATS = ['PS5', 'PS4', 'Switch 2', 'Switch', 'Xbox'];
+const COND = { used: '二手 Used', new: '全新 New', any: '不限 Any' };
+const SRC = { ruten: '露天', yahoo: 'Yahoo', feebee: '飛比' };
+const safeUrl = (u) => /^https:\/\/(www\.ruten\.com\.tw\/item\/|tw\.bid\.yahoo\.com\/item\/|feebee\.com\.tw\/rd\/)/.test(u) ? u : '#';
+// Shopee and Carousell block automatic scanning, so the page gives one-tap searches that open on your phone instead.
+const shopee = (g) => 'https://shopee.tw/search?keyword=' + encodeURIComponent([g.query || g.name, g.platforms[0], g.condition === 'used' ? '二手' : ''].filter(Boolean).join(' ')) + '&order=asc&sortBy=price';
+const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent([g.query || g.name, g.platforms[0]].join(' '));
+const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
+let state = { games: [], results: null, storage: true, sheet: null };
+let draft = null, editing = null;
+
+const store = { get: () => { try { return localStorage.getItem('gpt-pw') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gpt-pw', v); } catch {} } };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-app-password': store.get(), ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin(j.error); throw new Error(j.error || 'Unauthorized'); }
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+
+function showLogin(text) {
+  ['results', 'editor', 'scanBtn', 'editBtn'].forEach((id) => $(id).classList.add('hidden'));
+  $('login').classList.remove('hidden');
+  $('meta').textContent = '請輸入密碼 Enter your password';
+  $('loginMsg').textContent = store.get() && text ? text : '';
+}
+
+const when = (iso) => {
+  if (!iso) return '尚未掃描 Not scanned yet';
+  const d = new Date(iso);
+  return '上次掃描 Last scan: ' + d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+};
+
+function rowHtml(m, cls) {
+  const ship = m.shipping === 0 ? '免運 free ship' : m.shipping ? '運費 ship $' + m.shipping : '';
+  return `<div class="row ${cls}">
+    <div class="price">$${esc(Number(m.price || 0).toLocaleString())}</div>
+    <div><div class="t">${esc(m.title)}</div>
+      <div class="sub"><span class="tag">${esc(m.platform)}</span><span class="tag src-${esc(m.source)}">${esc(SRC[m.source] || m.source)}</span>${ship ? `<span>${esc(ship)}</span>` : ''}${m.bid ? '<span>競標 auction</span>' : ''}${m.cond ? `<span>賣家標示 seller says: ${esc(m.cond)}</span>` : ''}${m.shop ? `<span>${esc(m.shop)}</span>` : ''}</div></div>
+    <a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">開啟 Open</a></div>`;
+}
+
+function renderResults() {
+  const res = state.results;
+  const games = state.games.filter((g) => g.enabled !== false);
+  $('meta').textContent = when(res?.scannedAt);
+  const hits = games.filter((g) => res?.games?.[g.id]?.matches?.length).length;
+  const total = games.reduce((n, g) => n + (res?.games?.[g.id]?.matches?.length || 0), 0);
+  $('sum').innerHTML = `<div><b>${hits}</b><span>款在價格內 games in range</span></div><div><b>${total}</b><span>筆符合 listings</span></div><div><b>${games.length}</b><span>款追蹤中 watching</span></div>`;
+  const order = [...games].sort((a, b) => (res?.games?.[b.id]?.matches?.length ? 1 : 0) - (res?.games?.[a.id]?.matches?.length ? 1 : 0));
+  $('list').innerHTML = order.map((g) => {
+    const r = res?.games?.[g.id] || { matches: [], close: [] };
+    const range = (g.min ? `$${g.min} – ` : '≤ ') + `$${g.max}` + (g.fromSheet ? `（表格 $${g.sheetPrice} +100）` : '');
+    return `<article class="game ${r.matches.length ? 'hit' : ''}">
+      <div class="gh"><h2>${esc(g.name)}${g.label && g.label !== g.name ? ` <small class="sub">${esc(g.label)}</small>` : ''}</h2><span class="target">${esc(range)}</span>${g.platforms.map((p) => `<span class="tag">${esc(p)}</span>`).join('')}<span class="tag">${esc(COND[g.condition] || '')}${g.chinese ? ' · 中文' : ''}</span></div>
+      ${r.matches.length ? `<div class="rows">${r.matches.map((m) => rowHtml(m, '')).join('')}</div>` : `<div class="none">${res ? '目前沒有在價格內的 Nothing in range right now' : '按「立即掃描」開始 Tap Scan now to start'}</div>`}
+      ${r.close?.length ? `<details class="near"><summary>差一點 Close (${r.close.length})</summary><div class="rows">${r.close.map((m) => rowHtml(m, 'close')).join('')}</div></details>` : ''}
+      <div class="more"><a href="${esc(shopee(g))}" target="_blank" rel="noopener">在蝦皮搜尋 Shopee</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">在旋轉拍賣搜尋 Carousell</a></div>
+    </article>`;
+  }).join('');
+  const st = res?.status;
+  $('status').innerHTML = st ? `<summary>來源狀態 Source status · ${Math.round((res.durationMs || 0) / 1000)}s</summary>` +
+    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}: ${v.ok} ok, ${v.failed} failed${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') : '';
+}
+
+function showMain() {
+  $('login').classList.add('hidden');
+  $('editor').classList.add('hidden');
+  $('results').classList.remove('hidden');
+  $('scanBtn').classList.remove('hidden');
+  $('editBtn').classList.remove('hidden');
+  const sh = state.sheet;
+  const sheetNote = sh?.error ? `<div class="note err">讀不到 Google 試算表，先用上次讀到的清單。 Couldn't read your Google Sheet, using the last copy. (${esc(sh.error)})</div>` : '';
+  $('msg').innerHTML = sheetNote + (state.storage ? '' : '<div class="note err">儲存空間還沒設定：請在 Vercel 專案 → Storage 連接 Upstash Redis，然後重新部署。 Storage is not set up yet: connect Upstash Redis under Storage in your Vercel project, then redeploy.</div>');
+  renderResults();
+}
+
+async function load() {
+  if (!store.get()) return showLogin();
+  try {
+    const j = await api('/api/state');
+    state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null };
+    showMain();
+  } catch (e) {
+    if (!$('login').classList.contains('hidden')) return;
+    $('msg').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
+  }
+}
+
+$('login').addEventListener('submit', (e) => { e.preventDefault(); store.set($('pw').value); $('pw').value = ''; load(); });
+
+$('scanBtn').addEventListener('click', async () => {
+  const b = $('scanBtn');
+  b.disabled = true; b.textContent = '掃描中… Scanning…';
+  $('meta').textContent = '正在搜尋露天、Yahoo 拍賣和飛比，約 1 到 4 分鐘 Searching, about 1–4 minutes';
+  try {
+    const j = await api('/api/scan', { method: 'POST' });
+    state.results = j.results;
+    $('msg').innerHTML = '';
+    renderResults();
+  } catch (e) {
+    $('msg').innerHTML = `<div class="note err">掃描失敗 Scan failed: ${esc(e.message)}</div>`;
+    $('meta').textContent = when(state.results?.scannedAt);
+  } finally { b.disabled = false; b.textContent = '立即掃描 Scan now'; }
+});
+
+// ----- editor -----
+const blank = () => ({ id: '', name: '', query: '', keywords: '', exclude: '', platforms: ['PS5', 'PS4'], min: null, max: null, chinese: true, condition: 'used', enabled: true });
+
+function renderEditor() {
+  $('edList').innerHTML = draft.map((g, i) => editing === i ? formHtml(g, i) : `
+    <div class="ed-row"><div class="grow ${g.enabled === false ? 'off' : ''}"><b>${esc(g.name || '(未命名)')}</b>
+      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? '（表格 $' + esc(g.sheetPrice) + ' +100）' : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停 paused' : ''}</small></div>
+      <button class="btn" type="button" data-edit="${i}">編輯 Edit</button></div>`).join('');
+  if (editing !== null) document.querySelector('form.edit input')?.focus();
+}
+
+function formHtml(g, i) {
+  return `<form class="edit" data-i="${i}">
+    ${g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="sub">名稱和價格在 Google 試算表修改 Change the name and price in your Google Sheet · ≤ $${esc(g.max)}（表格 $${esc(g.sheetPrice)} +100）</div></div>` : `<label>遊戲名稱 Game name<input type="text" name="name" value="${esc(g.name)}" required></label>`}
+    <label>搜尋文字 Search text <em>在露天和 Yahoo 搜尋的字，例如「諸神黃昏」 What to type in the site search</em><input type="text" name="query" value="${esc(g.query)}"></label>
+    <label>標題必須含 Title must contain <em>用逗號分隔「或」；同一組內空格代表「都要」 Commas = OR, spaces inside one = AND</em><input type="text" name="keywords" value="${esc(g.keywords)}"></label>
+    <label>排除字詞 Exclude words <em>標題有這些字就不算 Skip titles with these, comma separated</em><input type="text" name="exclude" value="${esc(g.exclude)}"></label>
+    <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">平台 Platforms</div><div class="chips">${PLATS.map((p) => `<label><input type="checkbox" name="plat" value="${esc(p)}" ${g.platforms.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('')}</div></div>
+    ${g.fromSheet ? '' : `<div class="two">
+      <label>最低價 Min (NT$)<input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
+      <label>最高價 Max (NT$)<input type="number" name="max" inputmode="numeric" min="1" value="${esc(g.max ?? '')}" required></label>
+    </div>`}
+    <div class="two">
+      <label>狀態 Condition<select name="condition">${Object.entries(COND).map(([k, v]) => `<option value="${k}" ${g.condition === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div style="display:grid;gap:6px;align-content:end">
+        <label class="check"><input type="checkbox" name="chinese" ${g.chinese ? 'checked' : ''}>標題要寫中文 Chinese in title</label>
+        <label class="check"><input type="checkbox" name="enabled" ${g.enabled !== false ? 'checked' : ''}>追蹤中 Watching</label>
+      </div>
+    </div>
+    <div class="acts"><button class="btn pri" type="submit">完成 Done</button><button class="btn" type="button" data-cancel>取消 Cancel</button>${g.fromSheet ? '' : `<button class="btn" type="button" data-del="${i}" style="margin-left:auto;color:#c62828">刪除 Delete</button>`}</div>
+  </form>`;
+}
+
+$('edList').addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.edit !== undefined) { editing = +t.dataset.edit; renderEditor(); }
+  else if (t.dataset.del !== undefined) { draft.splice(+t.dataset.del, 1); editing = null; renderEditor(); }
+  else if (t.hasAttribute('data-cancel')) { if (!draft[editing].name) draft.splice(editing, 1); editing = null; renderEditor(); }
+});
+
+$('edList').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target, i = +f.dataset.i, d = new FormData(f);
+  const plats = d.getAll('plat');
+  if (!plats.length) { $('edMsg').innerHTML = '<div class="note err">至少選一個平台 Pick at least one platform</div>'; return; }
+  const g0 = draft[i];
+  draft[i] = { ...g0, name: g0.fromSheet ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
+    platforms: plats, min: g0.fromSheet ? null : d.get('min') ? +d.get('min') : null, max: g0.fromSheet ? g0.max : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
+  editing = null; $('edMsg').innerHTML = '<div class="note">記得按「儲存」 Remember to tap Save</div>'; renderEditor();
+});
+
+$('editBtn').addEventListener('click', () => {
+  draft = JSON.parse(JSON.stringify(state.games)); editing = null;
+  $('results').classList.add('hidden'); $('editor').classList.remove('hidden');
+  const link = sheetLink(state.sheet?.url);
+  $('addBtn').classList.toggle('hidden', !!state.sheet);
+  $('edMsg').innerHTML = state.sheet ? `<div class="note">遊戲清單和價格來自你的 Google 試算表，新增、刪除、改價格請到試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表 Open sheet</a>）` : ''}。這裡只調整每款怎麼搜尋。 The list and prices come from your sheet; here you only change how each game is searched.</div>` : '';
+  renderEditor();
+});
+$('addBtn').addEventListener('click', () => { draft.push(blank()); editing = draft.length - 1; renderEditor(); });
+$('doneBtn').addEventListener('click', showMain);
+$('saveBtn').addEventListener('click', async () => {
+  if (editing !== null) { $('edMsg').innerHTML = '<div class="note err">先按「完成」關閉編輯中的遊戲 Finish the open game first</div>'; return; }
+  try {
+    const j = await api('/api/games', { method: 'PUT', body: JSON.stringify({ games: draft }) });
+    state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
+    $('edMsg').innerHTML = '<div class="note">已儲存，下次掃描會用新清單 Saved. The next scan uses the new list.</div>';
+    draft = JSON.parse(JSON.stringify(state.games)); renderEditor();
+  } catch (e) { $('edMsg').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+});
+
+load();
+}
+</script>
+</body>
+</html>
