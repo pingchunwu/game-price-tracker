@@ -53,6 +53,8 @@ button,a,summary,label{touch-action:manipulation}
 .btn.pri:hover{filter:brightness(1.06)}
 .btn.icon{width:44px;padding:0}
 .btn:disabled{opacity:.6;cursor:progress}
+#scanBtn:disabled svg.i{animation:spin 1s linear infinite}
+input[type=checkbox]{accent-color:var(--pri)}
 .btn.danger{color:light-dark(#b91c1c,#f87171)}
 
 main{padding:16px 0 48px}
@@ -154,7 +156,7 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
 .login .msg{font-size:13px;color:var(--mute)}
 .login .msg.bad{color:light-dark(#b91c1c,#f87171)}
 .btn .spin{border-color:color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor}
-.gh .refresh{width:40px;height:40px;margin:-6px -8px 0 0;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.gh .refresh{width:44px;height:44px;margin:-8px -10px 0 0;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .gh .refresh:hover{background:var(--soft);color:var(--ink)}
 .gh .refresh:disabled{opacity:.4;cursor:default}
 .qrow .refresh{width:44px;height:44px;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
