@@ -3,65 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
 <title>二手遊戲價格追蹤</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0c1222);--card:light-dark(#fff,#141c30);--ink:light-dark(#14213d,#e8ecf6);--mute:light-dark(#5b6785,#9aa6c4);--line:light-dark(#dde3ef,#26304a);--band:#14213d;--acc:#ff6b2c;--blue:#2d6cdf;--ok:light-dark(#0f7b4f,#4fd39a)}
+/* Minimal, Swiss style: one accent for deals, quiet everything else. */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f8fafc,#0b1120);
+  --card:light-dark(#ffffff,#121a2b);
+  --ink:light-dark(#0f172a,#e5eaf3);
+  --mute:light-dark(#475569,#94a3b8);
+  --line:light-dark(#e2e8f0,#1f2a40);
+  --soft:light-dark(#f1f5f9,#172036);
+  --pri:light-dark(#2563eb,#60a5fa);
+  --on-pri:light-dark(#ffffff,#0b1120);
+  --deal:light-dark(#047857,#34d399);
+  --deal-soft:light-dark(#ecfdf5,#0f2a22);
+  --warn-bg:light-dark(#fffbeb,#2a2210);--warn-line:light-dark(#fcd34d,#6b5317);
+  --err-bg:light-dark(#fef2f2,#2d1414);--err-line:light-dark(#fca5a5,#7f2d2d);
+  --num:"Inter",system-ui,sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--band);color:#fff;padding:20px 16px 18px}
-.wrap{max-width:860px;margin:0 auto;padding:0 16px}
-header .wrap{padding:0}
-h1{font:700 clamp(26px,6vw,38px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0}
-h1 small{display:block;font:500 14px/1.4 "Space Grotesk",sans-serif;opacity:.7;margin-top:4px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
-.meta{font-size:14px;opacity:.85;flex:1 1 200px}
-.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
-.btn:disabled{opacity:.55;cursor:wait}
-.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-main{padding:18px 0 40px}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.sum b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif}
-.sum span{font-size:13px;color:var(--mute)}
+a{color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;min-height:60px}
+.top h1{font-size:18px;font-weight:700;margin:0;flex:1;line-height:1.2}
+.top h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .2s,border-color .2s,opacity .2s}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.icon{width:44px;padding:0}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.danger{color:light-dark(#b91c1c,#f87171)}
+
+main{padding:16px 0 48px}
+
+/* summary + filters */
+.sum{font-size:15px;color:var(--mute);margin:0 0 12px}
+.sum b{color:var(--ink);font-family:var(--num);font-weight:600}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
+.chip{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;white-space:nowrap;transition:background-color .2s,color .2s}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* game card */
 .game{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
-.game.hit{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
-.gh{padding:12px 14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.gh h2{font-size:17px;margin:0;flex:1 1 220px}
-.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line);white-space:nowrap}
-.tag.src-ruten{color:#c2410c}.tag.src-yahoo{color:#6d28d9}.tag.src-feebee{color:#a16207}
-.target{font:600 14px "Space Grotesk",sans-serif;color:var(--mute)}
-.rows{border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.price{font:700 22px/1 "Space Grotesk",sans-serif;color:var(--acc)}
-.close .price{color:var(--mute);font-size:18px}
-.t{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sub{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
-.more{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px 12px;border-top:1px solid var(--line)}
-.more a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px}
-.row a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:var(--blue);color:#fff;text-decoration:none;font-size:14px;white-space:nowrap}
-.none{padding:10px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
-details.near summary{padding:8px 14px;font-size:13px;color:var(--mute);cursor:pointer;border-top:1px solid var(--line)}
-.note{background:light-dark(#fff4e5,#2b2113);border:1px solid light-dark(#ffd8a8,#5c4520);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
-.err{background:light-dark(#fdecec,#3a1717);border-color:light-dark(#f5b5b5,#7a2e2e)}
-.status{font-size:13px;color:var(--mute);margin-top:22px}
-.status summary{cursor:pointer}
+.gh{display:flex;align-items:flex-start;gap:12px;padding:14px 16px 10px}
+.gh .name{flex:1}
+.gh h2{font-size:17px;font-weight:700;margin:0;line-height:1.35}
+.gh .cap{font-size:13px;color:var(--mute);margin-top:2px}
+.best{text-align:right;flex:none}
+.best b{display:block;font:700 22px/1.1 var(--num);color:var(--deal);font-variant-numeric:tabular-nums}
+.best span{font-size:12px;color:var(--mute)}
+.save{display:inline-block;margin-top:4px;font-size:12px;font-weight:500;color:var(--deal);background:var(--deal-soft);padding:1px 8px;border-radius:99px}
+
+/* listing row: the whole row opens the listing */
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--line);text-decoration:none;min-height:56px;transition:background-color .2s}
+.row:hover{background:var(--soft)}
+.row .p{font:600 17px/1 var(--num);font-variant-numeric:tabular-nums}
+.row.close .p{color:var(--mute);font-weight:500}
+.row .t{font-size:14px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.row .s{font-size:12px;color:var(--mute);margin-top:2px}
+.row svg{color:var(--mute)}
+
+details.more>summary{list-style:none;cursor:pointer;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--pri);font-weight:500;min-height:44px;display:flex;align-items:center;gap:6px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary svg{transition:transform .2s}
+details.more[open]>summary svg{transform:rotate(180deg)}
+.grp{font-size:12px;color:var(--mute);padding:10px 16px 4px;border-top:1px solid var(--line);font-weight:500}
+.links{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line)}
+.links a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-size:13px;color:var(--mute)}
+.links a:hover{color:var(--ink);border-color:var(--mute)}
+
+/* games with nothing in range */
+.quiet{margin-top:20px}
+.quiet>summary{cursor:pointer;font-size:15px;font-weight:500;padding:12px 0;list-style:none;display:flex;align-items:center;gap:6px;min-height:44px}
+.quiet>summary::-webkit-details-marker{display:none}
+.quiet[open]>summary svg{transform:rotate(180deg)}
+.qrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.qrow .grow{flex:1}
+.qrow small{display:block;color:var(--mute);font-size:12px}
+.qrow a{font-size:13px;color:var(--mute);text-decoration:none;padding:8px 6px;min-height:40px;display:inline-flex;align-items:center}
+.qrow a:hover{color:var(--ink)}
+
+.empty{padding:28px 16px;text-align:center;color:var(--mute);font-size:15px}
+.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.err{background:var(--err-bg);border-color:var(--err-line)}
+.status{font-size:13px;color:var(--mute);margin-top:24px}
+.status summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
+.status p{margin:4px 0}
+
 /* editor */
+.ed-head{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.ed-head h2{flex:1;font-size:18px;margin:0}
 .ed-row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .ed-row .grow{flex:1}
 .ed-row .off{opacity:.5}
 .ed-row small{display:block;color:var(--mute);font-size:13px}
-form.edit{background:var(--card);border:2px solid var(--blue);border-radius:14px;padding:14px;margin-bottom:12px;display:grid;gap:12px}
+form.edit{background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:16px;margin-bottom:12px;display:grid;gap:14px}
 label{display:grid;gap:4px;font-size:14px;font-weight:500}
 label em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px}
-input[type=text],input[type=number],input[type=password],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
-textarea{min-height:64px}
+input[type=text],input[type=number],input[type=password],select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-weight:400;cursor:pointer}
@@ -69,48 +123,58 @@ textarea{min-height:64px}
 .check{display:flex;align-items:center;gap:8px;font-weight:400}
 .check input{width:20px;height:20px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.login{max-width:380px;margin:30px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
-.hidden{display:none!important}
-@media(max-width:520px){.row{grid-template-columns:70px minmax(0,1fr)}.row a{grid-column:2;justify-self:start}.price{font-size:19px}.sum b{font-size:22px}}
+.help{font-size:13px;color:var(--mute);margin-top:16px}
+.login{max-width:360px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px}
+.login .msg{font-size:13px;color:var(--mute)}
+
+@media(max-width:480px){.gh{padding:12px 14px 8px}.row{padding:10px 14px;grid-template-columns:64px minmax(0,1fr) 18px}.best b{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+</svg>
+
 <header>
-  <div class="wrap">
-    <h1>二手遊戲價格追蹤<small>Used game price tracker · 露天 + Yahoo 拍賣 + 飛比</small></h1>
-    <div class="bar" id="topbar">
-      <div class="meta" id="meta">載入中… Loading…</div>
-      <button class="btn pri hidden" id="scanBtn" type="button">立即掃描 Scan now</button>
-      <button class="btn ghost hidden" id="editBtn" type="button">編輯清單 Edit list</button>
-    </div>
+  <div class="wrap top">
+    <h1>二手遊戲價格追蹤<small id="meta">載入中…</small></h1>
+    <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
+    <button class="btn icon hidden" id="editBtn" type="button" aria-label="編輯搜尋設定" title="編輯搜尋設定"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
 </header>
 
 <main class="wrap">
   <form class="login hidden" id="login">
-    <label>密碼 Password<input type="password" id="pw" autocomplete="current-password" required></label>
-    <button class="btn pri" type="submit">進入 Enter</button>
-    <div id="loginMsg" class="sub"></div>
+    <label>密碼<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">進入</button>
+    <div id="loginMsg" class="msg"></div>
   </form>
 
-  <div id="msg"></div>
+  <div id="msg" aria-live="polite"></div>
 
   <section id="results" class="hidden">
-    <div class="sum" id="sum"></div>
+    <p class="sum" id="sum"></p>
+    <div class="filters" id="filters" role="group" aria-label="平台篩選"></div>
     <div id="list"></div>
+    <div id="quiet"></div>
     <details class="status" id="status"></details>
   </section>
 
   <section id="editor" class="hidden">
-    <div class="acts" style="margin-bottom:12px">
-      <button class="btn pri" type="button" id="saveBtn">儲存 Save</button>
-      <button class="btn" type="button" id="addBtn">新增遊戲 Add game</button>
-      <button class="btn" type="button" id="doneBtn">返回 Back</button>
+    <div class="ed-head">
+      <h2>搜尋設定</h2>
+      <button class="btn" type="button" id="doneBtn">返回</button>
+      <button class="btn pri" type="button" id="saveBtn">儲存</button>
     </div>
     <div id="edMsg"></div>
     <div id="edList"></div>
-    <p class="sub">每款遊戲各平台都會在露天、Yahoo 拍賣和飛比各搜一次。標題寫「全新」或寫了日文、英文等其他語言版本（沒寫中文）的會略過；沒寫的都算。上限以上 20% 內的列為「差一點」。 Each game is searched on all three sites for each platform. Listings marked new, or a non-Chinese version, are skipped; listings that don't say are kept. Up to 20% above your max shows as “close”.</p>
+    <div class="acts"><button class="btn" type="button" id="addBtn">新增遊戲</button></div>
+    <p class="help">每款遊戲的每個平台都會在露天、Yahoo 拍賣和飛比各搜一次。標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會略過；沒寫的都算。高出上限 20% 以內的列為「差一點」。</p>
   </section>
 </main>
 
@@ -118,16 +182,19 @@ textarea{min-height:64px}
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ico = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const money = (n) => '$' + Number(n || 0).toLocaleString('en-US');
 const PLATS = ['PS5', 'PS4', 'Switch 2', 'Switch', 'Xbox'];
-const COND = { used: '二手 Used', new: '全新 New', any: '不限 Any' };
+const COND = { used: '二手', new: '全新', any: '不限' };
 const SRC = { ruten: '露天', yahoo: 'Yahoo', feebee: '飛比' };
+const SHOW = 3; // listings shown per game before "more"
 const safeUrl = (u) => /^https:\/\/(www\.ruten\.com\.tw\/item\/|tw\.bid\.yahoo\.com\/item\/|feebee\.com\.tw\/rd\/)/.test(u) ? u : '#';
 // Shopee and Carousell block automatic scanning, so the page gives one-tap searches that open on your phone instead.
 const shopee = (g) => 'https://shopee.tw/search?keyword=' + encodeURIComponent([g.query || g.name, g.platforms[0], g.condition === 'used' ? '二手' : ''].filter(Boolean).join(' ')) + '&order=asc&sortBy=price';
 const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent([g.query || g.name, g.platforms[0]].join(' '));
 const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
 let state = { games: [], results: null, storage: true, sheet: null };
-let draft = null, editing = null;
+let draft = null, editing = null, plat = 'all';
 
 const store = { get: () => { try { return localStorage.getItem('gpt-pw') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gpt-pw', v); } catch {} } };
 
@@ -142,47 +209,88 @@ async function api(path, opts = {}) {
 function showLogin(text) {
   ['results', 'editor', 'scanBtn', 'editBtn'].forEach((id) => $(id).classList.add('hidden'));
   $('login').classList.remove('hidden');
-  $('meta').textContent = '請輸入密碼 Enter your password';
+  $('meta').textContent = '請輸入密碼';
   $('loginMsg').textContent = store.get() && text ? text : '';
 }
 
 const when = (iso) => {
-  if (!iso) return '尚未掃描 Not scanned yet';
+  if (!iso) return '尚未掃描';
   const d = new Date(iso);
-  return '上次掃描 Last scan: ' + d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  return '上次掃描 ' + d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 };
 
 function rowHtml(m, cls) {
-  const ship = m.shipping === 0 ? '免運 free ship' : m.shipping ? '運費 ship $' + m.shipping : '';
-  return `<div class="row ${cls}">
-    <div class="price">$${esc(Number(m.price || 0).toLocaleString())}</div>
-    <div><div class="t">${esc(m.title)}</div>
-      <div class="sub"><span class="tag">${esc(m.platform)}</span><span class="tag src-${esc(m.source)}">${esc(SRC[m.source] || m.source)}</span>${ship ? `<span>${esc(ship)}</span>` : ''}${m.bid ? '<span>競標 auction</span>' : ''}${m.cond ? `<span>賣家標示 seller says: ${esc(m.cond)}</span>` : ''}${m.shop ? `<span>${esc(m.shop)}</span>` : ''}</div></div>
-    <a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">開啟 Open</a></div>`;
+  const bits = [SRC[m.source] || m.source, m.platform];
+  if (m.shipping === 0) bits.push('免運');
+  if (m.bid) bits.push('競標');
+  const full = [m.title, m.cond ? '賣家標示：' + m.cond : '', m.shop || ''].filter(Boolean).join('\n');
+  return `<a class="row ${cls}" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" title="${esc(full)}">
+    <span class="p">${esc(money(m.price))}</span>
+    <span><span class="t">${esc(m.title)}</span><span class="s">${esc(bits.filter(Boolean).join(' · '))}</span></span>
+    ${ico('out')}</a>`;
+}
+
+const byPrice = (a, b) => (a.price || 0) - (b.price || 0);
+const inPlat = (m) => plat === 'all' || m.platform === plat;
+
+function view(g) {
+  const r = state.results?.games?.[g.id] || {};
+  const matches = (r.matches || []).filter(inPlat).sort(byPrice);
+  const close = (r.close || []).filter(inPlat).sort(byPrice);
+  return { matches, close, best: matches[0]?.price };
 }
 
 function renderResults() {
   const res = state.results;
-  const games = state.games.filter((g) => g.enabled !== false);
+  const games = state.games.filter((g) => g.enabled !== false && (plat === 'all' || g.platforms.includes(plat)));
   $('meta').textContent = when(res?.scannedAt);
-  const hits = games.filter((g) => res?.games?.[g.id]?.matches?.length).length;
-  const total = games.reduce((n, g) => n + (res?.games?.[g.id]?.matches?.length || 0), 0);
-  $('sum').innerHTML = `<div><b>${hits}</b><span>款在價格內 games in range</span></div><div><b>${total}</b><span>筆符合 listings</span></div><div><b>${games.length}</b><span>款追蹤中 watching</span></div>`;
-  const order = [...games].sort((a, b) => (res?.games?.[b.id]?.matches?.length ? 1 : 0) - (res?.games?.[a.id]?.matches?.length ? 1 : 0));
-  $('list').innerHTML = order.map((g) => {
-    const r = res?.games?.[g.id] || { matches: [], close: [] };
-    const range = (g.min ? `$${g.min} – ` : '≤ ') + `$${g.max}` + (g.fromSheet ? `（表格 $${g.sheetPrice} +100）` : '');
-    return `<article class="game ${r.matches.length ? 'hit' : ''}">
-      <div class="gh"><h2>${esc(g.name)}${g.label && g.label !== g.name ? ` <small class="sub">${esc(g.label)}</small>` : ''}</h2><span class="target">${esc(range)}</span>${g.platforms.map((p) => `<span class="tag">${esc(p)}</span>`).join('')}<span class="tag">${esc(COND[g.condition] || '')}${g.chinese ? ' · 中文' : ''}</span></div>
-      ${r.matches.length ? `<div class="rows">${r.matches.map((m) => rowHtml(m, '')).join('')}</div>` : `<div class="none">${res ? '目前沒有在價格內的 Nothing in range right now' : '按「立即掃描」開始 Tap Scan now to start'}</div>`}
-      ${r.close?.length ? `<details class="near"><summary>差一點 Close (${r.close.length})</summary><div class="rows">${r.close.map((m) => rowHtml(m, 'close')).join('')}</div></details>` : ''}
-      <div class="more"><a href="${esc(shopee(g))}" target="_blank" rel="noopener">在蝦皮搜尋 Shopee</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">在旋轉拍賣搜尋 Carousell</a></div>
+
+  const plats = PLATS.filter((p) => state.games.some((g) => g.enabled !== false && g.platforms.includes(p)));
+  $('filters').innerHTML = plats.length > 1 ? ['all', ...plats].map((p) => `<button class="chip" type="button" data-plat="${esc(p)}" aria-pressed="${plat === p}">${p === 'all' ? '全部' : esc(p)}</button>`).join('') : '';
+
+  const views = games.map((g) => ({ g, ...view(g) }));
+  const hits = views.filter((v) => v.matches.length)
+    .sort((a, b) => (b.g.max - b.best) / b.g.max - (a.g.max - a.best) / a.g.max);
+  const quiet = views.filter((v) => !v.matches.length);
+  const total = hits.reduce((n, v) => n + v.matches.length, 0);
+
+  $('sum').innerHTML = !res ? '還沒有結果，按「掃描」開始。'
+    : hits.length ? `<b>${hits.length}</b> 款在你的價格內，共 <b>${total}</b> 筆。` : '目前沒有在你價格內的遊戲。';
+
+  $('list').innerHTML = hits.map(({ g, matches, close, best }) => {
+    const pct = Math.round((1 - best / g.max) * 100);
+    const extra = matches.slice(SHOW);
+    const hidden = extra.length + close.length;
+    return `<article class="game">
+      <div class="gh">
+        <div class="name"><h2>${esc(g.name)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆</div></div>
+        <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 ? `<span class="save">便宜 ${pct}%</span>` : ''}</div>
+      </div>
+      ${matches.slice(0, SHOW).map((m) => rowHtml(m, '')).join('')}
+      <details class="more"><summary>${hidden ? `再看 ${hidden} 筆和其他平台` : '在其他平台搜尋'} ${ico('chev')}</summary>
+        ${extra.map((m) => rowHtml(m, '')).join('')}
+        ${close.length ? `<div class="grp">差一點（高出上限 20% 內）</div>${close.map((m) => rowHtml(m, 'close')).join('')}` : ''}
+        <div class="links"><a href="${esc(shopee(g))}" target="_blank" rel="noopener">${ico('search')}蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">${ico('search')}旋轉拍賣</a></div>
+      </details>
     </article>`;
-  }).join('');
+  }).join('') || (res ? '' : '<div class="empty">按右上角「掃描」，大約 1 到 4 分鐘會有結果。</div>');
+
+  $('quiet').innerHTML = res && quiet.length ? `<details class="quiet"${hits.length ? '' : ' open'}><summary>目前沒有好價的 ${quiet.length} 款 ${ico('chev')}</summary>
+    ${quiet.map(({ g, close }) => `<div class="qrow"><div class="grow">${esc(g.name)}<small>上限 ${esc(money(g.max))}${close.length ? ` · 差一點 ${close.length} 筆，最低 ${esc(money(close[0].price))}` : ''}</small></div>
+      <a href="${esc(shopee(g))}" target="_blank" rel="noopener">蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">旋轉</a></div>`).join('')}
+  </details>` : '';
+
   const st = res?.status;
-  $('status').innerHTML = st ? `<summary>來源狀態 Source status · ${Math.round((res.durationMs || 0) / 1000)}s</summary>` +
-    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}: ${v.ok} ok, ${v.failed} failed${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') : '';
+  $('status').innerHTML = st ? `<summary>來源狀態 · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒</summary>` +
+    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') : '';
 }
+
+$('filters').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-plat]');
+  if (!b) return;
+  plat = b.dataset.plat;
+  renderResults();
+});
 
 function showMain() {
   $('login').classList.add('hidden');
@@ -191,8 +299,8 @@ function showMain() {
   $('scanBtn').classList.remove('hidden');
   $('editBtn').classList.remove('hidden');
   const sh = state.sheet;
-  const sheetNote = sh?.error ? `<div class="note err">讀不到 Google 試算表，先用上次讀到的清單。 Couldn't read your Google Sheet, using the last copy. (${esc(sh.error)})</div>` : '';
-  $('msg').innerHTML = sheetNote + (state.storage ? '' : '<div class="note err">儲存空間還沒設定：請在 Vercel 專案 → Storage 連接 Upstash Redis，然後重新部署。 Storage is not set up yet: connect Upstash Redis under Storage in your Vercel project, then redeploy.</div>');
+  const sheetNote = sh?.error ? `<div class="note err">讀不到 Google 試算表，先用上次讀到的清單。（${esc(sh.error)}）</div>` : '';
+  $('msg').innerHTML = sheetNote + (state.storage ? '' : '<div class="note err">儲存空間還沒設定：請在 Vercel 專案的 Storage 連接 Upstash Redis，然後重新部署。</div>');
   renderResults();
 }
 
@@ -211,18 +319,18 @@ async function load() {
 $('login').addEventListener('submit', (e) => { e.preventDefault(); store.set($('pw').value); $('pw').value = ''; load(); });
 
 $('scanBtn').addEventListener('click', async () => {
-  const b = $('scanBtn');
-  b.disabled = true; b.textContent = '掃描中… Scanning…';
-  $('meta').textContent = '正在搜尋露天、Yahoo 拍賣和飛比，約 1 到 4 分鐘 Searching, about 1–4 minutes';
+  const b = $('scanBtn'), label = b.querySelector('span');
+  b.disabled = true; label.textContent = '掃描中…';
+  $('meta').textContent = '正在搜尋露天、Yahoo 拍賣和飛比，約 1 到 4 分鐘';
   try {
     const j = await api('/api/scan', { method: 'POST' });
     state.results = j.results;
     $('msg').innerHTML = '';
     renderResults();
   } catch (e) {
-    $('msg').innerHTML = `<div class="note err">掃描失敗 Scan failed: ${esc(e.message)}</div>`;
+    $('msg').innerHTML = `<div class="note err">掃描失敗：${esc(e.message)}</div>`;
     $('meta').textContent = when(state.results?.scannedAt);
-  } finally { b.disabled = false; b.textContent = '立即掃描 Scan now'; }
+  } finally { b.disabled = false; label.textContent = '掃描'; }
 });
 
 // ----- editor -----
@@ -231,30 +339,30 @@ const blank = () => ({ id: '', name: '', query: '', keywords: '', exclude: '', p
 function renderEditor() {
   $('edList').innerHTML = draft.map((g, i) => editing === i ? formHtml(g, i) : `
     <div class="ed-row"><div class="grow ${g.enabled === false ? 'off' : ''}"><b>${esc(g.name || '(未命名)')}</b>
-      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? '（表格 $' + esc(g.sheetPrice) + ' +100）' : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停 paused' : ''}</small></div>
-      <button class="btn" type="button" data-edit="${i}">編輯 Edit</button></div>`).join('');
+      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? '（表格 $' + esc(g.sheetPrice) + ' +100）' : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停' : ''}</small></div>
+      <button class="btn" type="button" data-edit="${i}">編輯</button></div>`).join('');
   if (editing !== null) document.querySelector('form.edit input')?.focus();
 }
 
 function formHtml(g, i) {
   return `<form class="edit" data-i="${i}">
-    ${g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="sub">名稱和價格在 Google 試算表修改 Change the name and price in your Google Sheet · ≤ $${esc(g.max)}（表格 $${esc(g.sheetPrice)} +100）</div></div>` : `<label>遊戲名稱 Game name<input type="text" name="name" value="${esc(g.name)}" required></label>`}
-    <label>搜尋文字 Search text <em>在露天和 Yahoo 搜尋的字，例如「諸神黃昏」 What to type in the site search</em><input type="text" name="query" value="${esc(g.query)}"></label>
-    <label>標題必須含 Title must contain <em>用逗號分隔「或」；同一組內空格代表「都要」 Commas = OR, spaces inside one = AND</em><input type="text" name="keywords" value="${esc(g.keywords)}"></label>
-    <label>排除字詞 Exclude words <em>標題有這些字就不算 Skip titles with these, comma separated</em><input type="text" name="exclude" value="${esc(g.exclude)}"></label>
-    <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">平台 Platforms</div><div class="chips">${PLATS.map((p) => `<label><input type="checkbox" name="plat" value="${esc(p)}" ${g.platforms.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('')}</div></div>
+    ${g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="cap" style="font-size:13px;color:var(--mute)">名稱和價格在 Google 試算表修改 · 上限 $${esc(g.max)}（表格 $${esc(g.sheetPrice)} +100）</div></div>` : `<label>遊戲名稱<input type="text" name="name" value="${esc(g.name)}" required></label>`}
+    <label>搜尋文字 <em>在網站搜尋時輸入的字，例如「諸神黃昏」</em><input type="text" name="query" value="${esc(g.query)}"></label>
+    <label>標題必須含 <em>逗號分隔代表「或」；同一組內空格代表「都要」</em><input type="text" name="keywords" value="${esc(g.keywords)}"></label>
+    <label>排除字詞 <em>標題有這些字就不算，用逗號分隔</em><input type="text" name="exclude" value="${esc(g.exclude)}"></label>
+    <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">平台</div><div class="chips">${PLATS.map((p) => `<label><input type="checkbox" name="plat" value="${esc(p)}" ${g.platforms.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('')}</div></div>
     ${g.fromSheet ? '' : `<div class="two">
-      <label>最低價 Min (NT$)<input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
-      <label>最高價 Max (NT$)<input type="number" name="max" inputmode="numeric" min="1" value="${esc(g.max ?? '')}" required></label>
+      <label>最低價（新台幣）<input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
+      <label>最高價（新台幣）<input type="number" name="max" inputmode="numeric" min="1" value="${esc(g.max ?? '')}" required></label>
     </div>`}
     <div class="two">
-      <label>狀態 Condition<select name="condition">${Object.entries(COND).map(([k, v]) => `<option value="${k}" ${g.condition === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>狀態<select name="condition">${Object.entries(COND).map(([k, v]) => `<option value="${k}" ${g.condition === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <div style="display:grid;gap:6px;align-content:end">
-        <label class="check"><input type="checkbox" name="chinese" ${g.chinese ? 'checked' : ''}>標題要寫中文 Chinese in title</label>
-        <label class="check"><input type="checkbox" name="enabled" ${g.enabled !== false ? 'checked' : ''}>追蹤中 Watching</label>
+        <label class="check"><input type="checkbox" name="chinese" ${g.chinese ? 'checked' : ''}>標題要寫中文</label>
+        <label class="check"><input type="checkbox" name="enabled" ${g.enabled !== false ? 'checked' : ''}>追蹤中</label>
       </div>
     </div>
-    <div class="acts"><button class="btn pri" type="submit">完成 Done</button><button class="btn" type="button" data-cancel>取消 Cancel</button>${g.fromSheet ? '' : `<button class="btn" type="button" data-del="${i}" style="margin-left:auto;color:#c62828">刪除 Delete</button>`}</div>
+    <div class="acts"><button class="btn pri" type="submit">完成</button><button class="btn" type="button" data-cancel>取消</button>${g.fromSheet ? '' : `<button class="btn danger" type="button" data-del="${i}" style="margin-left:auto">刪除</button>`}</div>
   </form>`;
 }
 
@@ -270,11 +378,11 @@ $('edList').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target, i = +f.dataset.i, d = new FormData(f);
   const plats = d.getAll('plat');
-  if (!plats.length) { $('edMsg').innerHTML = '<div class="note err">至少選一個平台 Pick at least one platform</div>'; return; }
+  if (!plats.length) { $('edMsg').innerHTML = '<div class="note err">至少選一個平台</div>'; return; }
   const g0 = draft[i];
   draft[i] = { ...g0, name: g0.fromSheet ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
     platforms: plats, min: g0.fromSheet ? null : d.get('min') ? +d.get('min') : null, max: g0.fromSheet ? g0.max : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
-  editing = null; $('edMsg').innerHTML = '<div class="note">記得按「儲存」 Remember to tap Save</div>'; renderEditor();
+  editing = null; $('edMsg').innerHTML = '<div class="note">記得按「儲存」</div>'; renderEditor();
 });
 
 $('editBtn').addEventListener('click', () => {
@@ -282,17 +390,17 @@ $('editBtn').addEventListener('click', () => {
   $('results').classList.add('hidden'); $('editor').classList.remove('hidden');
   const link = sheetLink(state.sheet?.url);
   $('addBtn').classList.toggle('hidden', !!state.sheet);
-  $('edMsg').innerHTML = state.sheet ? `<div class="note">遊戲清單和價格來自你的 Google 試算表，新增、刪除、改價格請到試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表 Open sheet</a>）` : ''}。這裡只調整每款怎麼搜尋。 The list and prices come from your sheet; here you only change how each game is searched.</div>` : '';
+  $('edMsg').innerHTML = state.sheet ? `<div class="note">遊戲清單和價格來自你的 Google 試算表，新增、刪除、改價格請到試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表</a>）` : ''}。這裡只調整每款怎麼搜尋。</div>` : '';
   renderEditor();
 });
 $('addBtn').addEventListener('click', () => { draft.push(blank()); editing = draft.length - 1; renderEditor(); });
 $('doneBtn').addEventListener('click', showMain);
 $('saveBtn').addEventListener('click', async () => {
-  if (editing !== null) { $('edMsg').innerHTML = '<div class="note err">先按「完成」關閉編輯中的遊戲 Finish the open game first</div>'; return; }
+  if (editing !== null) { $('edMsg').innerHTML = '<div class="note err">先按「完成」關閉編輯中的遊戲</div>'; return; }
   try {
     const j = await api('/api/games', { method: 'PUT', body: JSON.stringify({ games: draft }) });
     state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
-    $('edMsg').innerHTML = '<div class="note">已儲存，下次掃描會用新清單 Saved. The next scan uses the new list.</div>';
+    $('edMsg').innerHTML = '<div class="note">已儲存，下次掃描會用新清單</div>';
     draft = JSON.parse(JSON.stringify(state.games)); renderEditor();
   } catch (e) { $('edMsg').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
 });
