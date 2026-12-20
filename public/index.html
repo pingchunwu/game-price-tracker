@@ -72,6 +72,7 @@ main{padding:16px 0 48px}
 .gh .name{flex:1}
 .gh h2{font-size:17px;font-weight:700;margin:0;line-height:1.35}
 .gh .cap{font-size:13px;color:var(--mute);margin-top:2px}
+.nw{white-space:nowrap}
 .best{text-align:right;flex:none}
 .best b{display:block;font:700 22px/1.1 var(--num);color:var(--deal);font-variant-numeric:tabular-nums}
 .best span{font-size:12px;color:var(--mute)}
@@ -165,7 +166,7 @@ dialog.pick{border:0;padding:0;border-radius:16px;background:var(--card);color:v
 dialog.pick::backdrop{background:rgba(15,23,42,.45)}
 dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 .pk-head{padding:16px 16px 8px}
-.pk-head h2{font-size:18px;margin:0}
+.pk-head h2{font-size:18px;margin:0;outline:none}
 .pk-head p{margin:4px 0 0;font-size:13px;color:var(--mute)}
 .pk-tools{display:flex;gap:8px;flex-wrap:wrap;padding:4px 16px 10px;border-bottom:1px solid var(--line)}
 .pk-tools .chip{min-height:40px}
@@ -233,7 +234,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 
 <dialog class="pick" id="pick" aria-labelledby="pickTitle">
   <form id="pickForm">
-    <div class="pk-head"><h2 id="pickTitle">要更新哪些遊戲？</h2><p>每 3 款大約 30 秒，更新好的會先顯示。</p></div>
+    <div class="pk-head"><h2 id="pickTitle" tabindex="-1" autofocus>要更新哪些遊戲？</h2><p id="pickHint">更新好的會先顯示。</p></div>
     <div class="pk-tools">
       <button class="chip" type="button" data-pick="all">全選</button>
       <button class="chip" type="button" data-pick="hits">有好價的</button>
@@ -380,7 +381,7 @@ function renderResults() {
     const at = state.results?.games?.[g.id]?.scannedAt;
     return `<article class="game${scan?.waiting.has(g.id) ? ' waiting' : ''}">
       <div class="gh">
-        <div class="name"><h2>${esc(g.name)}${badge(g)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆${at ? ` · ${esc(short(at))} 更新` : ''}</div></div>
+        <div class="name"><h2>${esc(g.name)}${badge(g)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆${at ? ` · <span class="nw">${esc(short(at))} 更新</span>` : ''}</div></div>
         <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 && pct <= 60 ? `<span class="save">便宜 ${pct}%</span>` : ''}${trendHtml(g, best)}</div>
         ${oneBtn(g)}
       </div>
@@ -520,6 +521,8 @@ const PICK_KEY = 'gpt-pick';
 function pickCount() {
   const n = $('pickList').querySelectorAll('input:checked').length;
   $('pickGo').textContent = n ? `更新 ${n} 款` : '先選遊戲';
+  const sec = Math.ceil(n / BATCH) * 30;
+  $('pickHint').textContent = n ? `大約 ${sec < 60 ? sec + ' 秒' : Math.round(sec / 60) + ' 分鐘'}，更新好的會先顯示。` : '至少選一款遊戲。';
   $('pickGo').disabled = !n;
 }
 function openPicker() {
