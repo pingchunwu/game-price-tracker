@@ -1,16 +1,18 @@
 import { getJSON, storageReady } from '../lib/store.js';
 import { loadGamesInfo } from '../lib/games.js';
+import { historyReady } from '../lib/history.js';
 
 // No password: counts and error messages only, never game names, prices or listings.
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!storageReady()) return res.status(200).json({ storage: false });
+  if (!storageReady()) return res.status(200).json({ storage: false, historySettings: historyReady() });
   try {
     const [{ games, sheet }, results] = await Promise.all([loadGamesInfo(), getJSON('results')]);
     const ids = new Set(games.map((g) => g.id));
     const rKeys = Object.keys(results?.games || {});
     res.status(200).json({
       storage: true,
+      historySettings: historyReady(),
       sheet: sheet ? { read: !sheet.error, fetchedAt: sheet.fetchedAt || null, error: sheet.error || null } : null,
       games: games.length, fromSheet: games.filter((g) => g.fromSheet).length,
       results: results ? {
