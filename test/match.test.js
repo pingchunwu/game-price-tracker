@@ -58,3 +58,46 @@ test('controller thumbstick caps are skipped', async () => {
   const g = { name: '決勝時刻', query: 'Call of Duty', keywords: '', exclude: '', chinese: false, condition: 'used' };
   assert.equal(matchTitle('KontrolFreek Call of Duty MW2 使命召喚 現代戰爭 II 武裝 PS4/PS5 類比搖桿帽', g, 'PS4').ok, false);
 });
+
+// Real titles from the Dec 20 scan that matched but were not a playable disc of the one game.
+test('add-ons, bonuses, bundles and no-Chinese listings from a real scan are skipped', async () => {
+  const { matchTitle } = await import('../lib/match.js');
+  const G = (query, chinese = true) => ({ name: query, query, keywords: '', exclude: '', chinese, condition: 'used' });
+  const skip = [
+    ['聖獸之王', 'PS5', '【就是要玩】NS Switch PS4 PS5 特典 聖獸之王 特點 角色壓克力磁鐵 角色 壓克力 磁鐵 人物 造型'],
+    ['聖獸之王', 'PS5', 'PS5 NS 聖獸之王 香草社 港版 特典卡盒 不含本體'],
+    ['聖獸之王', 'PS5', '{諮詢客服下單}11月精選PS5NS聖獸之王香草社港版忒點卡片盒不含本體'],
+    ['絕地戰兵', 'PS4', '【特典專區】刺客教條奧德賽特典 特點 DLC 碧血狂殺2特典 戰國basara真田幸村傳特典 絕地戰兵特典 PS4遊戲片'],
+    ['碧藍幻想', 'PS5', '索尼PS5/4 遊戲 碧藍幻想 Relink 中文 港服首發特典'],
+    ['碧藍幻想', 'PS5', 'PS5 PS4 STEAM碧藍幻想relink 無盡黃昏dl'],
+    ['羊蹄山', 'PS5', 'PS5 羊蹄山戰鬼 特典'],
+    ['真三國無雙', 'PS5', '真三國無雙起源 ps5港版首發特典'],
+    ['物語3', 'PS5', 'PS5《怪物獵人：物語3》港版首發特典，拍下碼即送不換不退'],
+    ['空戰奇兵8', 'PS5', '【皇牌空戰8首發紀念幣】PS5空戰奇兵8：希孚之翼，首發特典'],
+    ['人機迷網', 'PS5', '✨ 人機迷網 Pragmata L夾 / 特典資料夾 PS5 NS2 休·威廉斯 黛安娜 虛實萬'],
+    ['尼爾', 'PS4', '【現貨 免運 可開發票】PS4尼爾人工生命典藏版使用的透明收藏展示盒保護'],
+    ['巫師', 'PS5', '【🔥臺灣熱銷🔥】巫師4 PS5 Pro前蓋裝飾面板3D打印PS5主機裝飾主機配件'],
+    ['空戰奇兵', 'PS5', 'PS3 / PS2 / PS 對應 空戰奇兵3 ~ 另有PS4 PS5 PSVR ACE COM'],
+    ['真三國無雙', 'PS5', '[現貨] 無雙系列通史 | 真三國無雙 戰國 帝國 大蛇 各版權連結無雙 系列回顧 PS5 真三'],
+    ['羊蹄山', 'PS5', 'PS5片，鬼武者、漫威蜘蛛人2、羊蹄山戰鬼、赤血沙漠、黑神話悟空、仁王3'],
+    ['羊蹄山', 'PS5', '🎮 PS5 二手遊戲片｜羊蹄山戰鬼/魔戒 咕嚕/阿凡達 潘朵拉邊境/狂野之心'],
+    ['羊蹄山', 'PS5', '【PS5 二手片】對馬戰鬼 羊蹄山戰鬼 劍星 死亡擱淺 FF等多片'],
+    ['尼爾', 'PS4', 'PS4 尼爾 人工生命/黑相集 棉蘭號/NBA2K17/人龍4/仁王/巫師年度版'],
+    ['戰神', 'PS4', '【Second 3C】Sony PS4 戰神 中英版/中土世界:戰爭之影 中英版/秘境探險 失落'],
+    ['機戰傭兵', 'PS4', 'BATTLE ZONE終極戰區 PS4/審判之逝 湮滅的記憶/機戰傭兵vi境界天火'],
+    ['女神異聞錄', 'PS4', '{瓜瓜皮}PS4 二手品 原版片 日文版 女神異聞錄5 亂戰 魅影攻手(字幕不支援中文)'],
+    ['巫師', 'PS4', '【恆裕】ps4日板巫師3獵魔3Witcher3普通板'],
+  ];
+  for (const [q, plat, t] of skip) assert.equal(matchTitle(t, G(q), plat).ok, false, t);
+  const keep = [
+    ['鬼武者', 'PS5', 'PS5+鬼武者+劍之道 港版首發'],
+    ['戰神', 'PS4', 'PS4 戰神 戰神 諸神黃昏 PS4 戰神4中文'],
+    ['碧藍幻想', 'PS5', 'PS5版碧藍幻想Relink中文光碟，盒裝完好可即插即玩'],
+    ['碧藍幻想', 'PS5', '索尼PS5/4 遊戲 碧藍幻想 Relink 中文'],
+    ['決勝時刻', 'PS4', 'PS4 PS5《使命召喚19 現代戰爭2》帶DLC特典 決勝時刻'],
+    ['電光炸裂', 'PS5', 'PS5《Dragon Ball Super Zero》電光炸裂港版遊戲，附完整限量特典紙收藏版'],
+    ['女神異聞錄', 'PS4', 'Ps4 女神異聞錄5 亂戰：魅影攻手'],
+  ];
+  for (const [q, plat, t] of keep) assert.equal(matchTitle(t, G(q), plat).ok, true, t);
+});
+

@@ -105,3 +105,11 @@ test('polite fetcher stops asking 露天 after it keeps refusing', async () => {
   for (let i = 0; i < 5; i++) await f('https://rtapi.ruten.com.tw/x').catch(() => {});
   assert.equal(n, 6); // 3 refused calls x 2 tries, then no more calls
 });
+
+test('with no min set, prices under 20% of the max are skipped', async () => {
+  const game = { ...gow, platforms: ['PS5'], max: 1600, min: null };
+  const r = await runScan([game], { fetcher: fakeFetcher(), sources: ['ruten', 'yahoo'] });
+  assert.deepEqual(r.games.g1.matches.map((m) => m.price), [690]); // the $300 listing is under $320
+  const r2 = await runScan([{ ...game, min: 100 }], { fetcher: fakeFetcher(), sources: ['ruten', 'yahoo'] });
+  assert.deepEqual(r2.games.g1.matches.map((m) => m.price), [300, 690]); // a min you set wins
+});
