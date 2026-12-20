@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
 <title>二手遊戲價格追蹤</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +47,8 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92
 .top h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .2s,border-color .2s,opacity .2s}
 .btn:hover{border-color:var(--mute)}
+.btn:active{opacity:.75}
+button,a,summary,label{touch-action:manipulation}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
 .btn.pri:hover{filter:brightness(1.06)}
 .btn.icon{width:44px;padding:0}
@@ -55,7 +61,7 @@ main{padding:16px 0 48px}
 .sum{font-size:15px;color:var(--mute);margin:0 0 12px}
 .sum b{color:var(--ink);font-family:var(--num);font-weight:600}
 .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
-.chip{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;white-space:nowrap;transition:background-color .2s,color .2s}
+.chip{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;white-space:nowrap;transition:background-color .2s,color .2s}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* game card */
@@ -84,7 +90,7 @@ details.more>summary svg{transition:transform .2s}
 details.more[open]>summary svg{transform:rotate(180deg)}
 .grp{font-size:12px;color:var(--mute);padding:10px 16px 4px;border-top:1px solid var(--line);font-weight:500}
 .links{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line)}
-.links a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-size:13px;color:var(--mute)}
+.links a{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-size:13px;color:var(--mute)}
 .links a:hover{color:var(--ink);border-color:var(--mute)}
 
 /* games with nothing in range */
@@ -95,7 +101,7 @@ details.more[open]>summary svg{transform:rotate(180deg)}
 .qrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .qrow .grow{flex:1}
 .qrow small{display:block;color:var(--mute);font-size:12px}
-.qrow a{font-size:13px;color:var(--mute);text-decoration:none;padding:8px 6px;min-height:40px;display:inline-flex;align-items:center}
+.qrow a{font-size:13px;color:var(--mute);text-decoration:none;padding:8px 8px;min-height:44px;display:inline-flex;align-items:center}
 .qrow a:hover{color:var(--ink)}
 
 /* scanning */
@@ -122,7 +128,7 @@ details.more[open]>summary svg{transform:rotate(180deg)}
 .note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
 .err{background:var(--err-bg);border-color:var(--err-line)}
 .status{font-size:13px;color:var(--mute);margin-top:24px}
-.status summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
+.status summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .status p{margin:4px 0}
 
 /* editor */
@@ -146,6 +152,28 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
 .help{font-size:13px;color:var(--mute);margin-top:16px}
 .login{max-width:360px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px}
 .login .msg{font-size:13px;color:var(--mute)}
+.login .msg.bad{color:light-dark(#b91c1c,#f87171)}
+.btn .spin{border-color:color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor}
+.gh .refresh{width:40px;height:40px;margin:-6px -8px 0 0;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.gh .refresh:hover{background:var(--soft);color:var(--ink)}
+.gh .refresh:disabled{opacity:.4;cursor:default}
+.qrow .refresh{width:44px;height:44px;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.qrow .refresh:disabled{opacity:.4;cursor:default}
+dialog.pick{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 32px));box-shadow:0 20px 50px rgba(0,0,0,.25)}
+dialog.pick::backdrop{background:rgba(15,23,42,.45)}
+dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
+.pk-head{padding:16px 16px 8px}
+.pk-head h2{font-size:18px;margin:0}
+.pk-head p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.pk-tools{display:flex;gap:8px;flex-wrap:wrap;padding:4px 16px 10px;border-bottom:1px solid var(--line)}
+.pk-tools .chip{min-height:40px}
+.pk-list{overflow:auto;padding:4px 8px;flex:1}
+.pk-list label{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 8px;border-radius:10px;font-weight:400;cursor:pointer}
+.pk-list label:hover{background:var(--soft)}
+.pk-list input{width:20px;height:20px;flex:none}
+.pk-list .grow{flex:1}
+.pk-list small{display:block;font-size:12px;color:var(--mute)}
+.pk-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
 
 @media(max-width:480px){.gh{padding:12px 14px 8px}.row{padding:10px 14px;grid-template-columns:64px minmax(0,1fr) 18px}.best b{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -157,6 +185,7 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
 </svg>
 
@@ -172,8 +201,8 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
 <main class="wrap">
   <form class="login hidden" id="login">
     <label>密碼<input type="password" id="pw" autocomplete="current-password" required></label>
-    <button class="btn pri" type="submit">進入</button>
-    <div id="loginMsg" class="msg"></div>
+    <button class="btn pri" type="submit" id="loginBtn"><span>進入</span></button>
+    <div id="loginMsg" class="msg" role="status" aria-live="polite"></div>
   </form>
 
   <div id="msg" aria-live="polite"></div>
@@ -200,6 +229,22 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
   </section>
 </main>
 
+<dialog class="pick" id="pick" aria-labelledby="pickTitle">
+  <form id="pickForm">
+    <div class="pk-head"><h2 id="pickTitle">要更新哪些遊戲？</h2><p>每 3 款大約 30 秒，更新好的會先顯示。</p></div>
+    <div class="pk-tools">
+      <button class="chip" type="button" data-pick="all">全選</button>
+      <button class="chip" type="button" data-pick="hits">有好價的</button>
+      <button class="chip" type="button" data-pick="none">全不選</button>
+    </div>
+    <div class="pk-list" id="pickList"></div>
+    <div class="pk-foot">
+      <button class="btn" type="button" id="pickCancel">取消</button>
+      <button class="btn pri" type="submit" id="pickGo">開始更新</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -218,6 +263,7 @@ const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/
 let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false };
 let draft = null, editing = null, plat = 'all';
 let scan = null; // { runAt, waiting:Set, busy:Set, done:Set, total }
+let pruned = 0; // 露天 listings removed because they ended after the last scan
 
 const store = { get: () => { try { return localStorage.getItem('gpt-pw') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gpt-pw', v); } catch {} } };
 
@@ -233,13 +279,26 @@ function showLogin(text) {
   ['results', 'editor', 'scanBtn', 'editBtn'].forEach((id) => $(id).classList.add('hidden'));
   $('login').classList.remove('hidden');
   $('meta').textContent = '請輸入密碼';
-  $('loginMsg').textContent = store.get() && text ? text : '';
+  const bad = !!(store.get() && text);
+  $('loginMsg').textContent = bad ? '密碼不對，請再試一次。' : '';
+  $('loginMsg').classList.toggle('bad', bad);
+  if (bad) store.set('');
+  $('pw').focus();
 }
 
+function loginBusy(on) {
+  const b = $('loginBtn');
+  b.disabled = on;
+  b.innerHTML = on ? '<span class="spin" aria-hidden="true"></span><span>登入中…</span>' : '<span>進入</span>';
+  $('login').setAttribute('aria-busy', String(on));
+  if (on) { $('loginMsg').textContent = '正在確認密碼並載入價格'; $('loginMsg').classList.remove('bad'); }
+}
+
+const short = (iso) => iso ? new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 const when = (iso) => {
   if (!iso) return '尚未掃描';
   const d = new Date(iso);
-  return '上次掃描 ' + d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  return '最近更新 ' + d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 };
 
 function rowHtml(m, cls) {
@@ -286,6 +345,8 @@ function trendHtml(g, best) {
   return out;
 }
 
+const oneBtn = (g, cls = 'refresh') => `<button class="${cls}" type="button" data-one="${esc(g.id)}" aria-label="只更新 ${esc(g.name)}" title="只更新這款"${scan ? ' disabled' : ''}>${ico('refresh')}</button>`;
+
 function badge(g) {
   if (!scan) return '';
   if (scan.busy.has(g.id)) return `<span class="badge busy"><span class="spin" aria-hidden="true"></span>更新中</span>`;
@@ -314,10 +375,12 @@ function renderResults() {
     const pct = Math.round((1 - best / g.max) * 100);
     const extra = matches.slice(SHOW);
     const hidden = extra.length + close.length;
+    const at = state.results?.games?.[g.id]?.scannedAt;
     return `<article class="game${scan?.waiting.has(g.id) ? ' waiting' : ''}">
       <div class="gh">
-        <div class="name"><h2>${esc(g.name)}${badge(g)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆</div></div>
+        <div class="name"><h2>${esc(g.name)}${badge(g)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆${at ? ` · ${esc(short(at))} 更新` : ''}</div></div>
         <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 && pct <= 60 ? `<span class="save">便宜 ${pct}%</span>` : ''}${trendHtml(g, best)}</div>
+        ${oneBtn(g)}
       </div>
       ${matches.slice(0, SHOW).map((m) => rowHtml(m, '')).join('')}
       <details class="more"><summary>${hidden ? `再看 ${hidden} 筆和其他平台` : '在其他平台搜尋'} ${ico('chev')}</summary>
@@ -330,12 +393,12 @@ function renderResults() {
 
   $('quiet').innerHTML = res && quiet.length ? `<details class="quiet"${hits.length ? '' : ' open'}><summary>目前沒有好價的 ${quiet.length} 款 ${ico('chev')}</summary>
     ${quiet.map(({ g, close }) => `<div class="qrow"><div class="grow">${esc(g.name)}${badge(g)}<small>上限 ${esc(money(g.max))}${close.length ? ` · 差一點 ${close.length} 筆，最低 ${esc(money(close[0].price))}` : ''}</small></div>
-      <a href="${esc(shopee(g))}" target="_blank" rel="noopener">蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">旋轉</a></div>`).join('')}
+      <a href="${esc(shopee(g))}" target="_blank" rel="noopener">蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">旋轉</a>${oneBtn(g)}</div>`).join('')}
   </details>` : '';
 
   const st = res?.status;
   $('status').innerHTML = st ? `<summary>來源狀態 · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒</summary>` +
-    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + historyLine(res) : '';
+    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + (pruned ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + historyLine(res) : '';
 }
 
 function historyLine(res) {
@@ -370,13 +433,34 @@ async function load() {
     const j = await api('/api/state');
     state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn };
     showMain();
+    pruneEnded();
   } catch (e) {
     if (!$('login').classList.contains('hidden')) return;
     $('msg').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
   }
 }
 
-$('login').addEventListener('submit', (e) => { e.preventDefault(); store.set($('pw').value); $('pw').value = ''; load(); });
+$('login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('loginBtn').disabled) return;
+  store.set($('pw').value);
+  loginBusy(true);
+  try { await load(); } finally { loginBusy(false); if ($('login').classList.contains('hidden')) $('pw').value = ''; }
+});
+
+// Hide 露天 listings that ended since the last scan, so a tap never lands on a removed page.
+async function pruneEnded() {
+  if (!state.results?.games || scan) return;
+  try {
+    const j = await api('/api/alive', { method: 'POST', body: '{}' });
+    const gone = new Set((j.gone || []).map(String));
+    if (!gone.size || scan) return;
+    const keep = (m) => !(m.source === 'ruten' && gone.has(String(m.id)));
+    for (const r of Object.values(state.results.games)) { r.matches = (r.matches || []).filter(keep); r.close = (r.close || []).filter(keep); }
+    pruned = gone.size;
+    renderResults();
+  } catch {}
+}
 
 // Scan a few games per request, so each part shows as soon as it's ready and the page never sits frozen.
 const BATCH = 3;
@@ -397,11 +481,11 @@ function setProgress(creepTo) {
   if (scan) $('meta').textContent = `正在更新 ${scan.done.size} / ${scan.total} 款`;
 }
 
-$('scanBtn').addEventListener('click', async () => {
-  if (scan) return;
+const scannable = () => state.games.filter((g) => g.enabled !== false && g.max > 0);
+
+async function startScan(ids) {
+  if (scan || !ids.length) return;
   const b = $('scanBtn'), label = b.querySelector('span');
-  const ids = state.games.filter((g) => g.enabled !== false && g.max > 0).map((g) => g.id);
-  if (!ids.length) return;
   scan = { runAt: new Date().toISOString(), waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
   b.disabled = true; label.textContent = '更新中';
   $('meta').textContent = '正在搜尋露天、Yahoo 拍賣和飛比';
@@ -427,7 +511,54 @@ $('scanBtn').addEventListener('click', async () => {
   scan = null;
   b.disabled = false; label.textContent = '掃描';
   setProgress(); renderResults();
+}
+
+// Pick which games to update. Your last choice is remembered on this phone.
+const PICK_KEY = 'gpt-pick';
+function pickCount() {
+  const n = $('pickList').querySelectorAll('input:checked').length;
+  $('pickGo').textContent = n ? `更新 ${n} 款` : '先選遊戲';
+  $('pickGo').disabled = !n;
+}
+function openPicker() {
+  if (scan) return;
+  const games = scannable();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); } catch {}
+  const known = Array.isArray(saved) ? saved.filter((id) => games.some((g) => g.id === id)) : [];
+  const on = new Set(known.length ? known : games.map((g) => g.id));
+  $('pickList').innerHTML = games.map((g) => {
+    const v = view(g), at = state.results?.games?.[g.id]?.scannedAt;
+    const info = [v.best ? `最低 ${money(v.best)}` : '目前沒有好價', at ? `${short(at)} 更新` : '還沒掃過'].join(' · ');
+    return `<label><input type="checkbox" value="${esc(g.id)}"${on.has(g.id) ? ' checked' : ''}><span class="grow">${esc(g.name)}<small>${esc(info)}</small></span></label>`;
+  }).join('');
+  pickCount();
+  $('pick').showModal();
+}
+$('scanBtn').addEventListener('click', openPicker);
+$('pickList').addEventListener('change', pickCount);
+$('pickCancel').addEventListener('click', () => $('pick').close());
+$('pick').addEventListener('click', (e) => {
+  if (e.target === $('pick')) return $('pick').close(); // tap outside closes
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  const hits = new Set(scannable().filter((g) => view(g).matches.length).map((g) => g.id));
+  $('pickList').querySelectorAll('input').forEach((c) => { c.checked = b.dataset.pick === 'all' || (b.dataset.pick === 'hits' && hits.has(c.value)); });
+  pickCount();
 });
+$('pickForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const ids = [...$('pickList').querySelectorAll('input:checked')].map((c) => c.value);
+  if (!ids.length) return;
+  try { localStorage.setItem(PICK_KEY, JSON.stringify(ids)); } catch {}
+  $('pick').close();
+  startScan(ids);
+});
+// The small refresh button on a game updates just that game.
+['list', 'quiet'].forEach((id) => $(id).addEventListener('click', (e) => {
+  const b = e.target.closest('[data-one]');
+  if (b && !scan) startScan([b.dataset.one]);
+}));
 
 // ----- editor -----
 const blank = () => ({ id: '', name: '', query: '', keywords: '', exclude: '', platforms: ['PS5', 'PS4'], min: null, max: null, chinese: true, condition: 'used', enabled: true });

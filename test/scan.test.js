@@ -113,3 +113,19 @@ test('with no min set, prices under 20% of the max are skipped', async () => {
   const r2 = await runScan([{ ...game, min: 100 }], { fetcher: fakeFetcher(), sources: ['ruten', 'yahoo'] });
   assert.deepEqual(r2.games.g1.matches.map((m) => m.price), [300, 690]); // a min you set wins
 });
+
+test('rutenGone finds 露天 listings that ended, are out of stock or no longer come back', async () => {
+  const { rutenGone } = await import('../lib/scan.js');
+  const fetcher = async (url) => {
+    assert.match(url, /prod\?id=/);
+    return [
+      { ProdId: '22512996306375', StockQty: 1, StockStatus: 1 },
+      { ProdId: '22619637619484', StockQty: 3, StockStatus: 0 },
+      { ProdId: '22600000000001', StockQty: 0, StockStatus: 1 },
+    ];
+  };
+  const gone = await rutenGone(['22512996306375', '22619637619484', '22600000000001', '22600000000002'], fetcher);
+  assert.deepEqual(gone.sort(), ['22600000000001', '22600000000002', '22619637619484']);
+  // An unclear answer keeps everything rather than hiding good listings.
+  assert.deepEqual(await rutenGone(['22512996306375'], async () => ({ error: 'busy' })), []);
+});

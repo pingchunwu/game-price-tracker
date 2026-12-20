@@ -125,3 +125,11 @@ test('a shop listing that names several other games is skipped', async () => {
   const yotei = { name: '羊蹄山', query: '羊蹄山', keywords: '羊蹄山, yotei', label: '對馬戰鬼 羊蹄山' };
   assert.equal(otherGames('PS5 對馬戰鬼 羊蹄山 完全版 中文', yotei), 0); // related titles don't count
 });
+
+test('folders and other merchandise are skipped, the disc itself still counts', () => {
+  const g = { name: '真三國無雙 起源', query: '真三國無雙 起源', keywords: '', exclude: '', platforms: ['PS5'], min: null, max: 900, chinese: true, condition: 'used' };
+  for (const t of ['真三國無雙 起源 夏侯惇 檔案夾', 'PS5 真三國無雙 起源 夏侯惇 文件夾', '真三國無雙 起源 角色立牌 PS5', '真三國無雙 起源 徽章 吊飾']) {
+    assert.equal(matchTitle(t, g, 'PS5').ok, false, t);
+  }
+  assert.equal(matchTitle('【東京電玩】PS5 真三國無雙 起源 中文版 中古遊戲 二手片', g, 'PS5').ok, true);
+});
