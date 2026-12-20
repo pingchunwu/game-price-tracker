@@ -100,7 +100,8 @@ details.more[open]>summary svg{transform:rotate(180deg)}
 
 /* scanning */
 .progress{height:3px;background:transparent;overflow:hidden;position:relative}
-.progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);transition:width .4s ease}
+.progress{background:var(--line)}
+.progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);overflow:hidden;transition:width .4s ease}
 .progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 1.2s linear infinite}
 @keyframes sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .banner{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
@@ -296,7 +297,7 @@ function badge(g) {
 function renderResults() {
   const res = state.results;
   const games = state.games.filter((g) => g.enabled !== false && (plat === 'all' || g.platforms.includes(plat)));
-  $('meta').textContent = when(res?.scannedAt);
+  $('meta').textContent = scan ? `正在更新 ${scan.done.size} / ${scan.total} 款` : when(res?.scannedAt);
 
   const plats = PLATS.filter((p) => state.games.some((g) => g.enabled !== false && g.platforms.includes(p)));
   $('filters').innerHTML = plats.length > 1 ? ['all', ...plats].map((p) => `<button class="chip" type="button" data-plat="${esc(p)}" aria-pressed="${plat === p}">${p === 'all' ? '全部' : esc(p)}</button>`).join('') : '';
@@ -379,13 +380,21 @@ $('login').addEventListener('submit', (e) => { e.preventDefault(); store.set($('
 
 // Scan a few games per request, so each part shows as soon as it's ready and the page never sits frozen.
 const BATCH = 3;
-function setProgress() {
-  const pct = scan ? Math.round((scan.done.size / scan.total) * 100) : 0;
+// The bar moves on its own while a step runs (each step takes about 20 to 40 seconds), then snaps to the real count.
+function setProgress(creepTo) {
+  const bar = $('prog').querySelector('i');
+  const pct = scan ? (scan.done.size / scan.total) * 100 : 0;
   $('prog').classList.toggle('hidden', !scan);
-  $('prog').querySelector('i').style.width = Math.max(pct, 4) + '%';
-  $('prog').setAttribute('aria-valuenow', String(pct));
+  if (scan && creepTo) {
+    bar.style.transition = 'none'; bar.style.width = Math.max(pct, 2) + '%'; void bar.offsetWidth;
+    bar.style.transition = 'width 35s cubic-bezier(.1,.6,.3,1)'; bar.style.width = creepTo + '%';
+  } else {
+    bar.style.transition = 'width .4s ease'; bar.style.width = Math.max(pct, 2) + '%';
+  }
+  $('prog').setAttribute('aria-valuenow', String(Math.round(pct)));
   $('scanNote').classList.toggle('hidden', !scan);
   if (scan) $('scanText').textContent = `正在更新價格，已完成 ${scan.done.size} / ${scan.total} 款。更新好的會先顯示，其他先顯示上次的結果。`;
+  if (scan) $('meta').textContent = `正在更新 ${scan.done.size} / ${scan.total} 款`;
 }
 
 $('scanBtn').addEventListener('click', async () => {
@@ -402,6 +411,7 @@ $('scanBtn').addEventListener('click', async () => {
     const part = ids.slice(i, i + BATCH);
     part.forEach((id) => { scan.waiting.delete(id); scan.busy.add(id); });
     renderResults();
+    setProgress(((scan.done.size + part.length * 0.9) / scan.total) * 100);
     try {
       const j = await api('/api/scan', { method: 'POST', body: JSON.stringify({ ids: part, runAt: scan.runAt }) });
       state.results = j.results;

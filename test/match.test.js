@@ -101,3 +101,27 @@ test('add-ons, bonuses, bundles and no-Chinese listings from a real scan are ski
   for (const [q, plat, t] of keep) assert.equal(matchTitle(t, G(q), plat).ok, true, t);
 });
 
+
+// Real listings the user flagged on Dec 20.
+test('code cards, Steam save edits, bait listings and Japanese editions are skipped', async () => {
+  const { matchTitle } = await import('../lib/match.js');
+  const G = (query) => ({ name: query, query, keywords: '', exclude: '', chinese: true, condition: 'used' });
+  for (const [q, t] of [
+    ['物語3', 'Ps5 怪物獵人物語3 命運雙龍 現貨幾乎全新，盤面無劃痕，帶原裝盒，光盤，PS5主機，插上即玩，中文界81155【二手】'],
+    ['物語3', '魔物獵人 物語 3 : 命運雙龍 虛寶卡 序號卡 PS5 NS2 Steam 2026 台北國際電玩展 TGS 官方'.replace('物語 3', '物語3')],
+    ['pragmata', '【 PS5 Steam 】人機迷網 Pragmata 識質存在 專業存檔修改 金手指'],
+    ['pragmata', '【PS5《PRAGMATA》存檔替換服務】一周目通關存檔 / 白金存檔 / 全獎盃代打'],
+    ['pragmata', 'PS5《PRAGMATA（プラグマタ）》一般版（卡普空）'],
+    ['雙影奇境', '#ps5 PS5 雙影奇境 幻裂奇境 雙人成行2續作光盤 中文 現貨中文字幕，中文語音光盤經過質檢，光盤無劃痕，確保可以玩'],
+  ]) assert.equal(matchTitle(t, G(q), 'PS5').ok, false, t);
+  assert.equal(matchTitle('PS5 人機迷網 中文版 Pragmata 虛實萬象', G('pragmata'), 'PS5').ok, true);
+});
+
+test('a shop listing that names several other games is skipped', async () => {
+  const { otherGames } = await import('../lib/scan.js');
+  const g = { name: '物語3', query: '物語3', keywords: '物語3' };
+  assert.ok(otherGames('PS4 PS5 空之軌跡1st 戰國basara4 尼爾 人工生命 自動人形 真三國無雙 物語3', g) >= 2);
+  assert.equal(otherGames('PS5 魔物獵人物語3 命運雙龍 中文版', g), 0);
+  const yotei = { name: '羊蹄山', query: '羊蹄山', keywords: '羊蹄山, yotei', label: '對馬戰鬼 羊蹄山' };
+  assert.equal(otherGames('PS5 對馬戰鬼 羊蹄山 完全版 中文', yotei), 0); // related titles don't count
+});

@@ -66,7 +66,7 @@ test('paused games and min price are respected', async () => {
 test('feebee parser reads titles, prices, shops and links', () => {
   const rows = parseFeebee(F.feebeeHtml);
   assert.equal(rows.length, 6);
-  assert.deepEqual(rows[0], { title: '[PS5]戰神 諸神黃昏 二手', price: 700, shop: 'iOPEN Mall', seller: 'e04g8', restocking: false, url: 'https://feebee.com.tw/rd/tok700x' });
+  assert.deepEqual(rows[0], { title: '[PS5]戰神 諸神黃昏 二手', price: 700, shop: 'iOPEN Mall', seller: 'e04g8', restocking: false, overseas: false, url: 'https://feebee.com.tw/rd/tok700x' });
   assert.equal(rows[1].restocking, true);
   assert.equal(rows[5].price, 1200);
 });
