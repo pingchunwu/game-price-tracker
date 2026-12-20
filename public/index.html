@@ -98,6 +98,25 @@ details.more[open]>summary svg{transform:rotate(180deg)}
 .qrow a{font-size:13px;color:var(--mute);text-decoration:none;padding:8px 6px;min-height:40px;display:inline-flex;align-items:center}
 .qrow a:hover{color:var(--ink)}
 
+/* scanning */
+.progress{height:3px;background:transparent;overflow:hidden;position:relative}
+.progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);transition:width .4s ease}
+.progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 1.2s linear infinite}
+@keyframes sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.banner{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.spin{width:16px;height:16px;flex:none;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.badge.busy{background:var(--soft);color:var(--pri)}
+.badge.busy .spin{width:10px;height:10px;border-width:2px}
+.badge.wait{background:var(--soft);color:var(--mute)}
+.badge.new{background:var(--deal-soft);color:var(--deal)}
+.game.waiting{opacity:.6}
+.trend{font-size:12px;margin-top:4px;color:var(--mute)}
+.trend.down{color:var(--deal)}
+.spark{display:block;margin:4px 0 0 auto}
+.spark polyline{fill:none;stroke:var(--mute);stroke-width:1.5}
+.spark circle{fill:var(--deal)}
 .empty{padding:28px 16px;text-align:center;color:var(--mute);font-size:15px}
 .note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
 .err{background:var(--err-bg);border-color:var(--err-line)}
@@ -128,7 +147,7 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
 .login .msg{font-size:13px;color:var(--mute)}
 
 @media(max-width:480px){.gh{padding:12px 14px 8px}.row{padding:10px 14px;grid-template-columns:64px minmax(0,1fr) 18px}.best b{font-size:20px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -146,6 +165,7 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
     <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
     <button class="btn icon hidden" id="editBtn" type="button" aria-label="編輯搜尋設定" title="編輯搜尋設定"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
+  <div class="progress hidden" id="prog" role="progressbar" aria-label="掃描進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 </header>
 
 <main class="wrap">
@@ -156,6 +176,7 @@ input[type=text],input[type=number],input[type=password],select{width:100%;min-h
   </form>
 
   <div id="msg" aria-live="polite"></div>
+  <div id="scanNote" class="banner hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="scanText"></span></div>
 
   <section id="results" class="hidden">
     <p class="sum" id="sum"></p>
@@ -193,8 +214,9 @@ const safeUrl = (u) => /^https:\/\/(www\.ruten\.com\.tw\/item\/|tw\.bid\.yahoo\.
 const shopee = (g) => 'https://shopee.tw/search?keyword=' + encodeURIComponent([g.query || g.name, g.platforms[0], g.condition === 'used' ? '二手' : ''].filter(Boolean).join(' ')) + '&order=asc&sortBy=price';
 const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent([g.query || g.name, g.platforms[0]].join(' '));
 const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
-let state = { games: [], results: null, storage: true, sheet: null };
+let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false };
 let draft = null, editing = null, plat = 'all';
+let scan = null; // { runAt, waiting:Set, busy:Set, done:Set, total }
 
 const store = { get: () => { try { return localStorage.getItem('gpt-pw') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gpt-pw', v); } catch {} } };
 
@@ -240,6 +262,37 @@ function view(g) {
   return { matches, close, best: matches[0]?.price };
 }
 
+// Taipei time "2026-12-20 16:48", the same stamp the server writes into the history tab.
+const stamp = (iso) => new Date(Date.parse(iso) + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
+
+function trendHtml(g, best) {
+  const pts = (state.history?.[g.name] || []).filter((p) => p.low);
+  const now = state.results?.games?.[g.id]?.scannedAt || state.results?.scannedAt;
+  const past = now ? pts.filter((p) => p.t < stamp(now)) : pts;
+  const prev = past[past.length - 1];
+  let out = '';
+  if (prev && best) {
+    const d = best - prev.low;
+    out += d < 0 ? `<div class="trend down">比上次低 ${esc(money(-d))}</div>` : d > 0 ? `<div class="trend">比上次高 ${esc(money(d))}</div>` : '<div class="trend">和上次一樣</div>';
+  }
+  const series = [...past.slice(-11).map((p) => p.low), ...(best ? [best] : [])];
+  if (series.length >= 3) {
+    const w = 72, h = 20, lo = Math.min(...series), hi = Math.max(...series), span = hi - lo || 1;
+    const xy = series.map((v, i) => [Math.round(i * (w - 4) / (series.length - 1)) + 2, Math.round(h - 3 - (v - lo) * (h - 6) / span)]);
+    const last = xy[xy.length - 1];
+    out += `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="最近 ${series.length} 次的最低價"><polyline points="${xy.map((p) => p.join(',')).join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5"/></svg>`;
+  }
+  return out;
+}
+
+function badge(g) {
+  if (!scan) return '';
+  if (scan.busy.has(g.id)) return `<span class="badge busy"><span class="spin" aria-hidden="true"></span>更新中</span>`;
+  if (scan.waiting.has(g.id)) return '<span class="badge wait">等待更新</span>';
+  if (scan.done.has(g.id)) return '<span class="badge new">剛更新</span>';
+  return '';
+}
+
 function renderResults() {
   const res = state.results;
   const games = state.games.filter((g) => g.enabled !== false && (plat === 'all' || g.platforms.includes(plat)));
@@ -260,10 +313,10 @@ function renderResults() {
     const pct = Math.round((1 - best / g.max) * 100);
     const extra = matches.slice(SHOW);
     const hidden = extra.length + close.length;
-    return `<article class="game">
+    return `<article class="game${scan?.waiting.has(g.id) ? ' waiting' : ''}">
       <div class="gh">
-        <div class="name"><h2>${esc(g.name)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆</div></div>
-        <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 && pct <= 60 ? `<span class="save">便宜 ${pct}%</span>` : ''}</div>
+        <div class="name"><h2>${esc(g.name)}${badge(g)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆</div></div>
+        <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 && pct <= 60 ? `<span class="save">便宜 ${pct}%</span>` : ''}${trendHtml(g, best)}</div>
       </div>
       ${matches.slice(0, SHOW).map((m) => rowHtml(m, '')).join('')}
       <details class="more"><summary>${hidden ? `再看 ${hidden} 筆和其他平台` : '在其他平台搜尋'} ${ico('chev')}</summary>
@@ -275,13 +328,20 @@ function renderResults() {
   }).join('') || (res ? '' : '<div class="empty">按右上角「掃描」，大約 1 到 4 分鐘會有結果。</div>');
 
   $('quiet').innerHTML = res && quiet.length ? `<details class="quiet"${hits.length ? '' : ' open'}><summary>目前沒有好價的 ${quiet.length} 款 ${ico('chev')}</summary>
-    ${quiet.map(({ g, close }) => `<div class="qrow"><div class="grow">${esc(g.name)}<small>上限 ${esc(money(g.max))}${close.length ? ` · 差一點 ${close.length} 筆，最低 ${esc(money(close[0].price))}` : ''}</small></div>
+    ${quiet.map(({ g, close }) => `<div class="qrow"><div class="grow">${esc(g.name)}${badge(g)}<small>上限 ${esc(money(g.max))}${close.length ? ` · 差一點 ${close.length} 筆，最低 ${esc(money(close[0].price))}` : ''}</small></div>
       <a href="${esc(shopee(g))}" target="_blank" rel="noopener">蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">旋轉</a></div>`).join('')}
   </details>` : '';
 
   const st = res?.status;
   $('status').innerHTML = st ? `<summary>來源狀態 · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒</summary>` +
-    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') : '';
+    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + historyLine(res) : '';
+}
+
+function historyLine(res) {
+  const h = res?.history;
+  if (h?.ok) return `<p>價格歷史：寫入試算表 ${h.rows} 筆</p>`;
+  if (h?.error) return `<p>價格歷史：沒有寫進試算表（${esc(h.error)}）</p>`;
+  return state.historyOn ? '' : '<p>價格歷史：還沒設定，步驟在 README 的「價格歷史」</p>';
 }
 
 $('filters').addEventListener('click', (e) => {
@@ -307,7 +367,7 @@ async function load() {
   if (!store.get()) return showLogin();
   try {
     const j = await api('/api/state');
-    state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null };
+    state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn };
     showMain();
   } catch (e) {
     if (!$('login').classList.contains('hidden')) return;
@@ -317,19 +377,46 @@ async function load() {
 
 $('login').addEventListener('submit', (e) => { e.preventDefault(); store.set($('pw').value); $('pw').value = ''; load(); });
 
+// Scan a few games per request, so each part shows as soon as it's ready and the page never sits frozen.
+const BATCH = 3;
+function setProgress() {
+  const pct = scan ? Math.round((scan.done.size / scan.total) * 100) : 0;
+  $('prog').classList.toggle('hidden', !scan);
+  $('prog').querySelector('i').style.width = Math.max(pct, 4) + '%';
+  $('prog').setAttribute('aria-valuenow', String(pct));
+  $('scanNote').classList.toggle('hidden', !scan);
+  if (scan) $('scanText').textContent = `正在更新價格，已完成 ${scan.done.size} / ${scan.total} 款。更新好的會先顯示，其他先顯示上次的結果。`;
+}
+
 $('scanBtn').addEventListener('click', async () => {
+  if (scan) return;
   const b = $('scanBtn'), label = b.querySelector('span');
-  b.disabled = true; label.textContent = '掃描中…';
-  $('meta').textContent = '正在搜尋露天、Yahoo 拍賣和飛比，約 1 到 4 分鐘';
-  try {
-    const j = await api('/api/scan', { method: 'POST' });
-    state.results = j.results;
-    $('msg').innerHTML = '';
+  const ids = state.games.filter((g) => g.enabled !== false && g.max > 0).map((g) => g.id);
+  if (!ids.length) return;
+  scan = { runAt: new Date().toISOString(), waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
+  b.disabled = true; label.textContent = '更新中';
+  $('meta').textContent = '正在搜尋露天、Yahoo 拍賣和飛比';
+  $('msg').innerHTML = '';
+  setProgress(); renderResults();
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const part = ids.slice(i, i + BATCH);
+    part.forEach((id) => { scan.waiting.delete(id); scan.busy.add(id); });
     renderResults();
-  } catch (e) {
-    $('msg').innerHTML = `<div class="note err">掃描失敗：${esc(e.message)}</div>`;
-    $('meta').textContent = when(state.results?.scannedAt);
-  } finally { b.disabled = false; label.textContent = '掃描'; }
+    try {
+      const j = await api('/api/scan', { method: 'POST', body: JSON.stringify({ ids: part, runAt: scan.runAt }) });
+      state.results = j.results;
+    } catch (e) {
+      scan.failed += part.length;
+      if (!store.get()) break; // signed out
+      $('msg').innerHTML = `<div class="note err">有 ${scan.failed} 款這次沒更新到：${esc(e.message)}</div>`;
+    }
+    part.forEach((id) => { scan.busy.delete(id); scan.done.add(id); });
+    setProgress(); renderResults();
+  }
+  try { const j = await api('/api/state'); state.history = j.history || state.history; state.historyOn = !!j.historyOn; } catch {}
+  scan = null;
+  b.disabled = false; label.textContent = '掃描';
+  setProgress(); renderResults();
 });
 
 // ----- editor -----

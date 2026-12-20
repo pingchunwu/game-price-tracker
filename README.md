@@ -19,6 +19,18 @@ With `SHEET_URL` set, every scan reads the sheet and matches listings up to each
 
 沒設 `SHEET_URL` 時，清單存在網站裡，可以在「編輯清單」新增、刪除，一開始放了 3 款範例遊戲。 Without it, the list lives in the app and starts with 3 example games.
 
+### 價格歷史 Price history in your sheet (optional)
+每次掃描會在試算表的「價格歷史」分頁加一列一款遊戲：時間、遊戲、最低價、中位數、筆數、最低價商品、連結。網站會讀回來，在每款遊戲旁顯示「比上次低／高」和最近幾次的走勢小圖。不需要另外的資料庫。
+
+Every scan adds one row per game to a 價格歷史 tab of your sheet (time, game, lowest, median, count, cheapest listing, link). The page reads it back and shows the change since last time and a small trend line.
+
+1. 打開你的試算表 → **擴充功能 → Apps Script**，把 [`apps-script/price-history.gs`](apps-script/price-history.gs) 的內容整個貼上，取代原本的程式碼。
+2. 把 `SECRET` 那行換成你自己想的一串字（例如 20 個英數字），按儲存。
+3. 按 **部署 → 新增部署作業**，類型選 **網頁應用程式**：「執行身分」選你自己，「誰可以存取」選 **所有人**，按部署，依畫面授權。複製「網頁應用程式網址」（結尾是 `/exec`）。
+4. 在 Vercel 加兩個環境變數：`HISTORY_URL` = 那個網址，`HISTORY_SECRET` = 你在第 2 步想的那串字，然後重新部署。
+
+The script only appends rows to that one tab, and only when the request carries your secret. Anyone with your sheet link can read the history tab, like the game list.
+
 ## 部署 Deploy (about 10 minutes)
 
 1. **上傳程式碼 Get the code into Vercel** — pick one:
@@ -32,6 +44,7 @@ With `SHEET_URL` set, every scan reads the sheet and matches listings up to each
    | `APP_PASSWORD` | 網站密碼，必填。沒設的話網站會拒絕所有人。 Required site password. |
 | `CRON_SECRET` | 選填。設了的話，每天的自動掃描要帶這串字才會跑；沒設的話，不帶密碼的自動掃描每 20 小時最多跑一次，也看不到結果。 Optional. Without it, a passwordless daily scan can run at most once per 20 hours and returns no results. |
    | `SHEET_URL` | 選填：Google 試算表連結，例如 `https://docs.google.com/spreadsheets/d/<id>/edit?gid=0`。 Optional Google Sheet link for the game list. |
+   | `HISTORY_URL`, `HISTORY_SECRET` | 選填：價格歷史，見上方。 Optional price history, see above. |
    | `NTFY_TOPIC` | 選填：手機通知。裝 ntfy App，訂閱一個難猜的名稱，填同一個名稱。 Optional phone alerts via the free ntfy app. |
 4. **重新部署 Redeploy**（Deployments → ⋯ → Redeploy），讓新變數生效。
 5. 用手機打開網址，輸入密碼，按 **立即掃描**。可以在 Chrome 選單「加到主畫面」。
@@ -53,6 +66,7 @@ node scripts/scan-local.mjs 諸神   # one live scan from your own computer
 ```
 
 ## 檔案 Files
-- `public/index.html` — the page
+- `public/index.html` — the page (scans run a few games per request, so results show as they arrive)
+- `apps-script/price-history.gs` — paste into your sheet to keep price history; `lib/history.js` writes and reads it
 - `api/state.js`, `api/games.js`, `api/scan.js` — the server routes (scan runs daily via `vercel.json`)
 - `lib/scan.js` — Ruten JSON API + Yahoo search and item pages; `lib/match.js` — title checks; `lib/sheet.js` — Google Sheet list; `lib/defaults.js` — example list when no sheet is set; `api/health.js` — counts-only status check (no password)

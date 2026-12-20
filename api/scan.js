@@ -3,6 +3,8 @@ import { getJSON, setJSON } from '../lib/store.js';
 import { loadGames } from '../lib/games.js';
 import { runScan } from '../lib/scan.js';
 import { notifyNew } from '../lib/notify.js';
+import { appendHistory } from '../lib/history.js';
+import { mergePartial } from '../lib/merge.js';
 
 const DAILY_GAP_MS = 20 * 60 * 60 * 1000;
 
@@ -20,8 +22,24 @@ export default async function handler(req, res) {
       return res.status(200).json({ skipped: true, scannedAt: previous.scannedAt });
     }
     const games = await loadGames();
+    // The page sends { ids, runAt }: scan only those games and merge, so it can show each part as it lands.
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    if (ok && req.method === 'POST' && Array.isArray(body.ids)) {
+      const runAt = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(body.runAt || '') ? body.runAt : new Date().toISOString();
+      const pick = games.filter((g) => body.ids.includes(g.id)).slice(0, 6);
+      const part = await runScan(pick, { deadlineMs: 120000 });
+      part.scannedAt = runAt;
+      const latest = await getJSON('results');
+      const merged = mergePartial(latest, part, runAt, pick.map((g) => g.id));
+      merged.notified = await notifyNew(part, latest, pick);
+      const history = await appendHistory(part, pick).catch((e) => ({ ok: false, error: e.message }));
+      merged.history = latest?.runAt === runAt && latest.history ? { ...history, ok: latest.history.ok !== false && history.ok !== false, rows: (latest.history.rows || 0) + (history.rows || 0), error: history.error || latest.history.error } : history;
+      await setJSON('results', merged);
+      return res.status(200).json({ results: merged, part: pick.map((g) => g.id) });
+    }
     const results = await runScan(games);
     results.notified = await notifyNew(results, previous, games);
+    results.history = await appendHistory(results, games).catch((e) => ({ ok: false, error: e.message }));
     await setJSON('results', results);
     res.status(200).json(openCron ? { scannedAt: results.scannedAt } : { results });
   } catch (e) {
