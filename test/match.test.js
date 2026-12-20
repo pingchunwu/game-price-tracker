@@ -52,3 +52,9 @@ test('cases and steelbooks without the game are skipped', async () => {
     assert.equal(matchTitle(t, g, 'PS5').ok, false, t);
   assert.equal(matchTitle('PS5 赤血沙漠', g, 'PS5').ok, true);
 });
+
+test('controller thumbstick caps are skipped', async () => {
+  const { matchTitle } = await import('../lib/match.js');
+  const g = { name: '決勝時刻', query: 'Call of Duty', keywords: '', exclude: '', chinese: false, condition: 'used' };
+  assert.equal(matchTitle('KontrolFreek Call of Duty MW2 使命召喚 現代戰爭 II 武裝 PS4/PS5 類比搖桿帽', g, 'PS4').ok, false);
+});

@@ -249,8 +249,7 @@ function renderResults() {
   $('filters').innerHTML = plats.length > 1 ? ['all', ...plats].map((p) => `<button class="chip" type="button" data-plat="${esc(p)}" aria-pressed="${plat === p}">${p === 'all' ? '全部' : esc(p)}</button>`).join('') : '';
 
   const views = games.map((g) => ({ g, ...view(g) }));
-  const hits = views.filter((v) => v.matches.length)
-    .sort((a, b) => (b.g.max - b.best) / b.g.max - (a.g.max - a.best) / a.g.max);
+  const hits = views.filter((v) => v.matches.length); // keeps your sheet's order
   const quiet = views.filter((v) => !v.matches.length);
   const total = hits.reduce((n, v) => n + v.matches.length, 0);
 
@@ -264,7 +263,7 @@ function renderResults() {
     return `<article class="game">
       <div class="gh">
         <div class="name"><h2>${esc(g.name)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆</div></div>
-        <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 ? `<span class="save">便宜 ${pct}%</span>` : ''}</div>
+        <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 && pct <= 60 ? `<span class="save">便宜 ${pct}%</span>` : ''}</div>
       </div>
       ${matches.slice(0, SHOW).map((m) => rowHtml(m, '')).join('')}
       <details class="more"><summary>${hidden ? `再看 ${hidden} 筆和其他平台` : '在其他平台搜尋'} ${ico('chev')}</summary>
