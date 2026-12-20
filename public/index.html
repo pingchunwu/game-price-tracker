@@ -400,7 +400,8 @@ function renderResults() {
   </details>` : '';
 
   const st = res?.status;
-  $('status').innerHTML = st ? `<summary>來源狀態 · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒</summary>` +
+  const ran = Object.values(res?.games || {}).filter((r) => r.scannedAt === res?.runAt).length;
+  $('status').innerHTML = st ? `<summary>最近一次更新${ran ? ` ${ran} 款` : ''} · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒 · 來源狀態</summary>` +
     Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + (pruned ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + historyLine(res) : '';
 }
 
