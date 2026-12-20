@@ -122,10 +122,12 @@ test('rutenGone finds 露天 listings that ended, are out of stock or no longer 
       { ProdId: '22512996306375', StockQty: 1, StockStatus: 1 },
       { ProdId: '22619637619484', StockQty: 3, StockStatus: 0 },
       { ProdId: '22600000000001', StockQty: 0, StockStatus: 1 },
+      { ProdId: '22637586220621', StockQty: 1, StockStatus: 1, CloseTime: '2026/12/20 13:08:15' },
+      { ProdId: '22600000000003', StockQty: 1, StockStatus: 1, CloseTime: '2099/01/01 00:00:00' },
     ];
   };
-  const gone = await rutenGone(['22512996306375', '22619637619484', '22600000000001', '22600000000002'], fetcher);
-  assert.deepEqual(gone.sort(), ['22600000000001', '22600000000002', '22619637619484']);
+  const gone = await rutenGone(['22512996306375', '22619637619484', '22600000000001', '22600000000002', '22637586220621', '22600000000003'], fetcher);
+  assert.deepEqual(gone.sort(), ['22600000000001', '22600000000002', '22619637619484', '22637586220621']);
   // An unclear answer keeps everything rather than hiding good listings.
   assert.deepEqual(await rutenGone(['22512996306375'], async () => ({ error: 'busy' })), []);
 });
