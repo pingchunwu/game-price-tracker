@@ -13,175 +13,271 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* Minimal, Swiss style: one accent for deals, quiet everything else. */
+/* Operate-mode dashboard: a navy rail for the shell, a quiet tinted ground for the work,
+   green only for prices inside your cap, amber for "close". Signature: the price ruler. */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f8fafc,#0b1120);
-  --card:light-dark(#ffffff,#121a2b);
-  --ink:light-dark(#0f172a,#e5eaf3);
-  --mute:light-dark(#475569,#94a3b8);
-  --line:light-dark(#e2e8f0,#1f2a40);
-  --soft:light-dark(#f1f5f9,#172036);
-  --pri:light-dark(#2563eb,#60a5fa);
-  --on-pri:light-dark(#ffffff,#0b1120);
-  --deal:light-dark(#047857,#34d399);
-  --deal-soft:light-dark(#ecfdf5,#0f2a22);
-  --warn-bg:light-dark(#fffbeb,#2a2210);--warn-line:light-dark(#fcd34d,#6b5317);
-  --err-bg:light-dark(#fef2f2,#2d1414);--err-line:light-dark(#fca5a5,#7f2d2d);
+  --ground:light-dark(#f3f5f9,#0a101c);
+  --panel:light-dark(#ffffff,#111a2b);
+  --ink:light-dark(#0e1726,#e6ebf4);
+  --mute:light-dark(#526075,#97a3b8);
+  --faint:light-dark(#7a879b,#6f7c92);
+  --line:light-dark(#e2e7ef,#1e2a40);
+  --soft:light-dark(#f6f8fb,#152035);
+  --sel:light-dark(#eef4ff,#14233d);
+  --rail:#0f1d33;--rail-ink:#dfe7f5;--rail-mute:#8fa1bd;--rail-line:#1f3150;--rail-hi:#1a2d4c;
+  --pri:light-dark(#1f5fe0,#5b9cff);--on-pri:light-dark(#ffffff,#08101e);
+  --deal:light-dark(#05794f,#3ad49a);--deal-soft:light-dark(#e7f7ef,#0d2a20);
+  --near:light-dark(#a15c00,#f2b544);--near-soft:light-dark(#fff5e3,#2a210c);
+  --bad:light-dark(#b42318,#f87171);
+  --warn-bg:light-dark(#fffbeb,#2a2210);--warn-line:light-dark(#f5d27a,#6b5317);
+  --err-bg:light-dark(#fef2f2,#2d1414);--err-line:light-dark(#f4a3a3,#7f2d2d);
   --num:"Inter",system-ui,sans-serif;
+  --r:10px;
 }
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+html{scrollbar-color:var(--line) transparent}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:color-mix(in srgb,var(--pri) 25%,transparent)}
 button,input,select,textarea{font:inherit;color:inherit}
-a{color:inherit}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+a{color:inherit;text-underline-offset:3px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums}
 .hidden{display:none!important}
-:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
 svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-/* top bar */
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;gap:8px;min-height:60px}
-.top h1{font-size:18px;font-weight:700;margin:0;flex:1;line-height:1.2}
-.top h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
-.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .2s,border-color .2s,opacity .2s}
-.btn:hover{border-color:var(--mute)}
-.btn:active{opacity:.75}
 button,a,summary,label{touch-action:manipulation}
+
+/* shell */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100dvh}
+.rail{background:var(--rail);color:var(--rail-ink);position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;padding:18px 12px;gap:18px;overflow:auto;scrollbar-color:var(--rail-line) transparent}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px}
+.brand img{width:32px;height:32px;border-radius:8px;flex:none}
+.brand b{display:block;font-size:15px;line-height:1.25}
+.brand small{display:block;font-size:12px;color:var(--rail-mute)}
+.rgrp{display:grid;gap:2px}
+.rgrp>h3{font-size:12px;font-weight:500;color:var(--rail-mute);margin:0 0 4px;padding:0 10px}
+.nav{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:var(--rail-ink);cursor:pointer;text-align:left;font-size:14px;width:100%;transition:background-color .15s}
+.nav:hover{background:var(--rail-hi)}
+.nav[aria-current=page],.nav[aria-pressed=true]{background:var(--rail-hi);box-shadow:inset 0 0 0 1px var(--rail-line);font-weight:600}
+.nav .ct{margin-left:auto;font:500 12px var(--num);color:var(--rail-mute)}
+.nav svg.i{color:var(--rail-mute)}
+.rstatus{margin-top:auto;border-top:1px solid var(--rail-line);padding:14px 10px 0;font-size:12px;color:var(--rail-mute);display:grid;gap:6px}
+.rstatus h3{font-size:12px;font-weight:500;margin:0;color:var(--rail-mute)}
+.src{display:flex;align-items:center;gap:8px;color:var(--rail-ink)}
+.src .dot{width:8px;height:8px;border-radius:50%;background:#3ad49a;flex:none}
+.src.bad .dot{background:#f87171}
+.src span:last-child{margin-left:auto;color:var(--rail-mute);font-family:var(--num)}
+.rstatus p{margin:0}
+.rstatus details summary{cursor:pointer;color:var(--rail-mute)}
+.rstatus details p{margin:4px 0;word-break:break-word}
+
+.main{display:flex;flex-direction:column;min-height:100dvh}
+.bar{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--ground) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;align-items:center;gap:12px;padding:14px 28px;flex-wrap:wrap}
+.bar h1{font-size:19px;margin:0;line-height:1.25;font-weight:700}
+.bar .sub{font-size:13px;color:var(--mute);margin-top:2px}
+.bar .sub b{color:var(--ink);font-family:var(--num);font-weight:600}
+.bar .grow{flex:1}
+.search{position:relative;width:220px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);width:16px;height:16px}
+.search input{width:100%;height:38px;padding:0 10px 0 32px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:14px}
+.search input::placeholder{color:var(--faint)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:2px}
+.seg button{border:0;background:transparent;height:32px;padding:0 12px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--ground);font-weight:500}
+.seg .ct{font-family:var(--num);margin-left:4px;opacity:.8}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .15s,border-color .15s,filter .15s;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
-.btn.pri:hover{filter:brightness(1.06)}
-.btn.icon{width:44px;padding:0}
+.btn.pri:hover{filter:brightness(1.07)}
 .btn:disabled{opacity:.6;cursor:progress}
 #scanBtn:disabled svg.i{animation:spin 1s linear infinite}
-input[type=checkbox]{accent-color:var(--pri)}
-.btn.danger{color:light-dark(#b91c1c,#f87171)}
-
-main{padding:16px 0 48px}
-
-/* summary + filters */
-.sum{font-size:15px;color:var(--mute);margin:0 0 12px}
-.sum b{color:var(--ink);font-family:var(--num);font-weight:600}
-.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
-.chip{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;white-space:nowrap;transition:background-color .2s,color .2s}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-
-/* game card */
-.game{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
-.gh{display:flex;align-items:flex-start;gap:12px;padding:14px 16px 10px}
-.gh .name{flex:1}
-.gh h2{font-size:17px;font-weight:700;margin:0;line-height:1.35}
-.gh .cap{font-size:13px;color:var(--mute);margin-top:2px}
-.nw{white-space:nowrap}
-.best{text-align:right;flex:none}
-.best b{display:block;font:700 22px/1.1 var(--num);color:var(--deal);font-variant-numeric:tabular-nums}
-.best span{font-size:12px;color:var(--mute)}
-.save{display:inline-block;margin-top:4px;font-size:12px;font-weight:500;color:var(--deal);background:var(--deal-soft);padding:1px 8px;border-radius:99px}
-
-/* listing row: the whole row opens the listing */
-.row{display:grid;grid-template-columns:72px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--line);text-decoration:none;min-height:56px;transition:background-color .2s}
-.row:hover{background:var(--soft)}
-.row .p{font:600 17px/1 var(--num);font-variant-numeric:tabular-nums}
-.row.close .p{color:var(--mute);font-weight:500}
-.row .t{font-size:14px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.row .s{font-size:12px;color:var(--mute);margin-top:2px}
-.row svg{color:var(--mute)}
-
-details.more>summary{list-style:none;cursor:pointer;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--pri);font-weight:500;min-height:44px;display:flex;align-items:center;gap:6px}
-details.more>summary::-webkit-details-marker{display:none}
-details.more>summary svg{transition:transform .2s}
-details.more[open]>summary svg{transform:rotate(180deg)}
-.grp{font-size:12px;color:var(--mute);padding:10px 16px 4px;border-top:1px solid var(--line);font-weight:500}
-.links{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line)}
-.links a{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-size:13px;color:var(--mute)}
-.links a:hover{color:var(--ink);border-color:var(--mute)}
-
-/* games with nothing in range */
-.quiet{margin-top:20px}
-.quiet>summary{cursor:pointer;font-size:15px;font-weight:500;padding:12px 0;list-style:none;display:flex;align-items:center;gap:6px;min-height:44px}
-.quiet>summary::-webkit-details-marker{display:none}
-.quiet[open]>summary svg{transform:rotate(180deg)}
-.qrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.qrow .grow{flex:1}
-.qrow small{display:block;color:var(--mute);font-size:12px}
-.qrow a{font-size:13px;color:var(--mute);text-decoration:none;padding:8px 8px;min-height:44px;display:inline-flex;align-items:center}
-.qrow a:hover{color:var(--ink)}
-
-/* scanning */
-.progress{height:3px;background:transparent;overflow:hidden;position:relative}
-.progress{background:var(--line)}
-.progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);overflow:hidden;transition:width .4s ease}
-.progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 1.2s linear infinite}
+.btn.danger{color:var(--bad)}
+.progress{height:2px;background:var(--line);position:relative;overflow:hidden}
+.progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);overflow:hidden}
+.progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:sheen 1.2s linear infinite}
 @keyframes sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-.banner{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
-.spin{width:16px;height:16px;flex:none;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
-.badge.busy{background:var(--soft);color:var(--pri)}
-.badge.busy .spin{width:10px;height:10px;border-width:2px}
+
+.content{padding:20px 28px 48px;flex:1}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.work.split{grid-template-columns:minmax(0,1fr) 440px}
+
+/* games table */
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table.games{width:100%;border-collapse:collapse;font-size:14px}
+.games th{text-align:left;font-weight:500;font-size:12px;color:var(--mute);padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap;position:sticky;top:0}
+.games td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.games tr:last-child td{border-bottom:0}
+.games th.r,.games td.r{text-align:right}
+tr.g{cursor:pointer;transition:background-color .12s}
+tr.g:hover{background:var(--soft)}
+tr.g.sel{background:var(--sel)}
+tr.g.sel td:first-child{box-shadow:inset 3px 0 0 var(--pri)}
+tr.g.waiting{opacity:.55}
+.nm{font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pf{font-size:12px;color:var(--mute)}
+.best{font:600 15px var(--num);font-variant-numeric:tabular-nums}
+.best.deal{color:var(--deal)}
+.best.near{color:var(--near)}
+.best.none{color:var(--faint);font-weight:400}
+.cap{color:var(--mute);font-family:var(--num)}
+.ct2{font-family:var(--num)}
+.ct2 small{color:var(--near)}
+.at{color:var(--mute);font-size:13px;white-space:nowrap;font-family:var(--num)}
+.empty{padding:36px 16px;text-align:center;color:var(--mute)}
+
+/* signature: where the best price sits against your cap */
+.ruler{display:flex;align-items:center;gap:8px}
+.ruler svg{flex:none;overflow:visible}
+.ruler .track{stroke:var(--line);stroke-width:4;stroke-linecap:round}
+.ruler .fill{stroke:color-mix(in srgb,var(--deal) 35%,transparent);stroke-width:4;stroke-linecap:round}
+.ruler .capmark{stroke:var(--mute);stroke-width:1.5}
+.ruler .dot{fill:var(--deal);stroke:var(--panel);stroke-width:2}
+.ruler.near .dot{fill:var(--near)}
+.ruler .pct{font:500 12px var(--num);color:var(--deal);white-space:nowrap}
+.ruler.near .pct{color:var(--near)}
+
+.iconbtn{width:34px;height:34px;border:0;background:transparent;color:var(--mute);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.iconbtn:hover{background:var(--soft);color:var(--ink)}
+.iconbtn:disabled{opacity:.4;cursor:default}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:1px 7px;border-radius:99px}
+.badge.busy{background:var(--sel);color:var(--pri)}
+.badge.busy .spin{width:9px;height:9px;border-width:2px}
 .badge.wait{background:var(--soft);color:var(--mute)}
 .badge.new{background:var(--deal-soft);color:var(--deal)}
-.game.waiting{opacity:.6}
-.trend{font-size:12px;margin-top:4px;color:var(--mute)}
-.trend.down{color:var(--deal)}
-.spark{display:block;margin:4px 0 0 auto}
-.spark polyline{fill:none;stroke:var(--mute);stroke-width:1.5}
-.spark circle{fill:var(--deal)}
-.empty{padding:28px 16px;text-align:center;color:var(--mute);font-size:15px}
-.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+
+/* detail panel */
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);position:sticky;top:84px;max-height:calc(100dvh - 104px);overflow:auto}
+.dh{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dh .grow{flex:1}
+.dh h2{font-size:18px;margin:0;line-height:1.3}
+.dh .meta{font-size:13px;color:var(--mute);margin-top:2px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.kv div{padding:12px 18px}
+.kv div+div{border-left:1px solid var(--line)}
+.kv dt{font-size:12px;color:var(--mute)}
+.kv dd{margin:2px 0 0;font:600 17px var(--num)}
+.kv dd.deal{color:var(--deal)}
+.kv dd small{font:500 12px var(--num);color:var(--mute);margin-left:4px}
+.hist{padding:12px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.hist .down{color:var(--deal)}
+.hist svg{display:block;margin-top:6px;width:100%;height:44px}
+.hist polyline{fill:none;stroke:var(--pri);stroke-width:1.75}
+.hist circle{fill:var(--pri)}
+.hist .capl{stroke:var(--faint);stroke-dasharray:3 3;stroke-width:1}
+.dsec{font-size:12px;font-weight:500;color:var(--mute);padding:12px 18px 6px;display:flex;gap:6px;align-items:center}
+.dsec.near{color:var(--near)}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) 18px;gap:12px;align-items:center;padding:9px 18px;text-decoration:none;min-height:52px;border-top:1px solid var(--line);transition:background-color .12s}
+.row:hover{background:var(--soft)}
+.row .p{font:600 15px var(--num);font-variant-numeric:tabular-nums;color:var(--deal)}
+.row.close .p{color:var(--near);font-weight:500}
+.row .t{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{display:block;font-size:12px;color:var(--mute);margin-top:1px}
+.row svg{color:var(--faint);width:16px;height:16px}
+.links{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px 18px;border-top:1px solid var(--line)}
+.links a{height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-size:13px;color:var(--mute)}
+.links a:hover{color:var(--ink);border-color:var(--faint)}
+.links svg{width:15px;height:15px}
+tr.drow>td{padding:0;background:var(--soft)}
+tr.drow .detail{position:static;max-height:none;border:0;border-radius:0;background:transparent}
+.dhint{padding:40px 24px;text-align:center;color:var(--mute);font-size:14px}
+
+/* messages */
+.banner{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:14px}
+.spin{width:16px;height:16px;flex:none;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:14px}
 .err{background:var(--err-bg);border-color:var(--err-line)}
-.status{font-size:13px;color:var(--mute);margin-top:24px}
-.status summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-.status p{margin:4px 0}
 
 /* editor */
-.ed-head{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-.ed-head h2{flex:1;font-size:18px;margin:0}
-.ed-row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.ed-head{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.ed-head h2{flex:1;font-size:17px;margin:0}
+#edList{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.ed-row{display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+#edList>.ed-row:first-child,#edList>form:first-child{border-top:0}
 .ed-row .grow{flex:1}
 .ed-row .off{opacity:.5}
 .ed-row small{display:block;color:var(--mute);font-size:13px}
-form.edit{background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:16px;margin-bottom:12px;display:grid;gap:14px}
-label{display:grid;gap:4px;font-size:14px;font-weight:500}
+form.edit{border-top:1px solid var(--line);background:var(--sel);padding:16px;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+form.edit>*{grid-column:1/-1}
+form.edit>label{grid-column:auto}
+label{display:grid;gap:4px;font-size:13px;font-weight:500}
 label em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px}
-input[type=text],input[type=number],input[type=password],select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+input[type=text],input[type=number],input[type=password],select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:14px}
+input[type=checkbox]{accent-color:var(--pri)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-weight:400;cursor:pointer}
-.chips input{width:18px;height:18px}
+.chips label{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-weight:400;cursor:pointer;background:var(--panel)}
+.chips input{width:16px;height:16px}
 .check{display:flex;align-items:center;gap:8px;font-weight:400}
-.check input{width:20px;height:20px}
+.check input{width:18px;height:18px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.help{font-size:13px;color:var(--mute);margin-top:16px}
-.login{max-width:360px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px}
+.help{font-size:13px;color:var(--mute);margin-top:16px;max-width:75ch}
+.login{max-width:380px;margin:12vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;display:grid;gap:14px}
+.login h2{margin:0;font-size:18px}
 .login .msg{font-size:13px;color:var(--mute)}
-.login .msg.bad{color:light-dark(#b91c1c,#f87171)}
+.login .msg.bad{color:var(--bad)}
 .btn .spin{border-color:color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor}
-.gh .refresh{width:44px;height:44px;margin:-8px -10px 0 0;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.gh .refresh:hover{background:var(--soft);color:var(--ink)}
-.gh .refresh:disabled{opacity:.4;cursor:default}
-.qrow .refresh{width:44px;height:44px;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.qrow .refresh:disabled{opacity:.4;cursor:default}
-dialog.pick{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 32px));box-shadow:0 20px 50px rgba(0,0,0,.25)}
-dialog.pick::backdrop{background:rgba(15,23,42,.45)}
+
+/* scan picker */
+dialog.pick{border:1px solid var(--line);padding:0;border-radius:12px;background:var(--panel);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 32px));box-shadow:0 24px 60px rgba(5,12,28,.28)}
+dialog.pick::backdrop{background:rgba(10,16,28,.5)}
 dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
-.pk-head{padding:16px 16px 8px}
-.pk-head h2{font-size:18px;margin:0;outline:none}
+.pk-head{padding:18px 18px 8px}
+.pk-head h2{font-size:17px;margin:0;outline:none}
 .pk-head p{margin:4px 0 0;font-size:13px;color:var(--mute)}
-.pk-tools{display:flex;gap:8px;flex-wrap:wrap;padding:4px 16px 10px;border-bottom:1px solid var(--line)}
-.pk-tools .chip{min-height:40px}
-.pk-list{overflow:auto;padding:4px 8px;flex:1}
-.pk-list label{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 8px;border-radius:10px;font-weight:400;cursor:pointer}
+.pk-tools{display:flex;gap:8px;flex-wrap:wrap;padding:4px 18px 12px;border-bottom:1px solid var(--line)}
+.chip{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:13px}
+.chip:hover{border-color:var(--faint)}
+.pk-list{overflow:auto;padding:6px 10px;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;align-content:start}
+.pk-list label{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 8px;border-radius:8px;font-weight:400;cursor:pointer}
 .pk-list label:hover{background:var(--soft)}
-.pk-list input{width:20px;height:20px;flex:none}
+.pk-list input{width:18px;height:18px;flex:none}
 .pk-list .grow{flex:1}
 .pk-list small{display:block;font-size:12px;color:var(--mute)}
-.pk-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.pk-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
 
-@media(max-width:480px){.gh{padding:12px 14px 8px}.row{padding:10px 14px;grid-template-columns:64px minmax(0,1fr) 18px}.best b{font-size:20px}}
-@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.view-in{animation:viewIn .24s cubic-bezier(.2,.7,.3,1)}
-#editBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view-in{animation:viewIn .22s cubic-bezier(.2,.7,.3,1)}
+
+/* below desktop: the rail becomes a top bar, the table becomes a list */
+@media(max-width:1279px){.work.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:959px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 14px;gap:8px}
+  .brand{padding:0;flex:1}
+  .rgrp.navs{display:flex;gap:4px}
+  .rgrp.navs .nav{width:auto;min-height:40px}
+  .rgrp.navs .nav span.lbl{display:none}
+  .rgrp.plats{order:5;width:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .rgrp.plats h3{display:none}
+  .rgrp.plats .nav{width:auto;white-space:nowrap;border:1px solid var(--rail-line);min-height:36px}
+  .rstatus{display:none}
+  .bar-in{padding:12px 16px}
+  .search{width:100%;order:5}
+  .content{padding:14px 12px 40px}
+  .pk-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:759px){
+  table.games thead{display:none}
+  table.games,table.games tbody{display:block}
+  tr.g{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;grid-template-areas:"name best act" "ruler ruler ruler" "meta meta meta";padding:12px 14px;border-bottom:1px solid var(--line);gap:4px 10px}
+  tr.g td{padding:0;border:0}
+  tr.g .c-name{grid-area:name}
+  tr.g .c-best{grid-area:best;text-align:right}
+  tr.g .c-act{grid-area:act}
+  tr.g .c-ruler{grid-area:ruler}
+  tr.g .c-cap,tr.g .c-n,tr.g .c-at{display:none}
+  tr.g .c-meta{grid-area:meta;display:block!important;font-size:12px;color:var(--mute)}
+  tr.g.sel td:first-child{box-shadow:none}
+  tr.g.sel{box-shadow:inset 3px 0 0 var(--pri)}
+  tr.drow{display:block}
+  tr.drow>td{display:block;border-bottom:1px solid var(--line)}
+  .kv div{padding:10px 14px}
+  .row{padding:9px 14px;grid-template-columns:68px minmax(0,1fr) 16px}
+}
+.c-meta{display:none}
+#editBtn[aria-pressed=true]{background:var(--rail-hi)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -192,48 +288,66 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
 </svg>
 
-<header>
-  <div class="wrap top">
-    <h1>二手遊戲價格追蹤<small id="meta">載入中…</small></h1>
-    <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
-    <button class="btn icon hidden" id="editBtn" type="button" aria-label="編輯搜尋設定" title="編輯搜尋設定" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
-  </div>
-  <div class="progress hidden" id="prog" role="progressbar" aria-label="掃描進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-</header>
+<div class="app">
+<aside class="rail" aria-label="導覽">
+  <div class="brand"><img src="/icon.svg" alt=""><div><b>二手遊戲價格追蹤</b><small id="meta">載入中…</small></div></div>
+  <nav class="rgrp navs" aria-label="頁面">
+    <button class="nav" type="button" id="navResults" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span class="lbl">價格總覽</span></button>
+    <button class="nav hidden" type="button" id="editBtn" aria-pressed="false" title="搜尋設定"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="lbl">搜尋設定</span></button>
+  </nav>
+  <div class="rgrp plats" id="filters" role="group" aria-label="平台篩選"></div>
+  <div class="rstatus" id="status"></div>
+</aside>
 
-<main class="wrap">
-  <form class="login hidden" id="login">
-    <label>密碼<input type="password" id="pw" autocomplete="current-password" required></label>
-    <button class="btn pri" type="submit" id="loginBtn"><span>進入</span></button>
-    <div id="loginMsg" class="msg" role="status" aria-live="polite"></div>
-  </form>
-
-  <div id="msg" aria-live="polite"></div>
-  <div id="scanNote" class="banner hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="scanText"></span></div>
-
-  <section id="results" class="hidden">
-    <p class="sum" id="sum"></p>
-    <div class="filters" id="filters" role="group" aria-label="平台篩選"></div>
-    <div id="list"></div>
-    <div id="quiet"></div>
-    <details class="status" id="status"></details>
-  </section>
-
-  <section id="editor" class="hidden">
-    <div class="ed-head">
-      <h2>搜尋設定</h2>
-      <button class="btn" type="button" id="doneBtn">返回</button>
-      <button class="btn pri" type="button" id="saveBtn">儲存</button>
+<div class="main">
+  <header class="bar">
+    <div class="bar-in">
+      <div class="grow"><h1 id="viewTitle">價格總覽</h1><div class="sub" id="sum"></div></div>
+      <label class="search hidden" id="searchBox"><span class="hidden">篩選遊戲</span><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="篩選遊戲名稱" autocomplete="off"></label>
+      <div class="seg hidden" id="tabs" role="group" aria-label="顯示範圍"></div>
+      <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
     </div>
-    <div id="edMsg"></div>
-    <div id="edList"></div>
-    <div class="acts"><button class="btn" type="button" id="addBtn">新增遊戲</button></div>
-    <p class="help">每款遊戲的每個平台都會在露天、Yahoo 拍賣和飛比各搜一次，PS 遊戲也會查 PS 官方商店的數位版價格（只算遊戲本體，不含追加內容）。標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會略過；沒寫的都算。露天、Yahoo 和飛比只算實體光碟：認證版、隨身版、帳號、序號、數位版都會略過。單賣的特典、DLC、周邊配件、一次賣好幾款的，以及沒設最低價時低於上限兩成的價格，也都會略過。高出上限 20% 以內的列為「差一點」。</p>
-  </section>
-</main>
+    <div class="progress hidden" id="prog" role="progressbar" aria-label="掃描進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  </header>
+
+  <main class="content">
+    <form class="login hidden" id="login">
+      <h2>登入</h2>
+      <label>密碼<input type="password" id="pw" autocomplete="current-password" required></label>
+      <button class="btn pri" type="submit" id="loginBtn"><span>進入</span></button>
+      <div id="loginMsg" class="msg" role="status" aria-live="polite"></div>
+    </form>
+
+    <div id="msg" aria-live="polite"></div>
+    <div id="scanNote" class="banner hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="scanText"></span></div>
+
+    <section id="results" class="hidden">
+      <div class="work" id="work">
+        <div class="tbl"><table class="games"><thead><tr><th>遊戲</th><th class="r">最低價</th><th class="r">上限</th><th>價格位置</th><th class="r">筆數</th><th>更新</th><th><span class="hidden">動作</span></th></tr></thead><tbody id="list"></tbody></table></div>
+        <aside class="detail hidden" id="detail" aria-live="polite"></aside>
+      </div>
+      <div id="quiet" class="hidden"></div>
+    </section>
+
+    <section id="editor" class="hidden">
+      <div class="ed-head">
+        <h2>每款遊戲怎麼搜尋</h2>
+        <button class="btn" type="button" id="doneBtn">返回</button>
+        <button class="btn pri" type="button" id="saveBtn">儲存</button>
+      </div>
+      <div id="edMsg"></div>
+      <div id="edList"></div>
+      <div class="acts"><button class="btn" type="button" id="addBtn">新增遊戲</button></div>
+      <p class="help">每款遊戲的每個平台都會在露天、Yahoo 拍賣和飛比各搜一次，PS 遊戲也會查 PS 官方商店的數位版價格（只算遊戲本體，不含追加內容）。標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會略過；沒寫的都算。露天、Yahoo 和飛比只算實體光碟：認證版、隨身版、帳號、序號、數位版都會略過。單賣的特典、DLC、周邊配件、一次賣好幾款的，以及沒設最低價時低於上限兩成的價格，也都會略過。高出上限 20% 以內的列為「差一點」。</p>
+    </section>
+  </main>
+</div>
+</div>
+
 
 <dialog class="pick" id="pick" aria-labelledby="pickTitle">
   <form id="pickForm">
@@ -269,6 +383,7 @@ const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent
 const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
 let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false };
 let draft = null, editing = null, plat = 'all';
+let tab = 'hits', q = '', selected = null; // table view: which tab, name filter, open game
 let scan = null; // { runAt, waiting:Set, busy:Set, done:Set, total }
 let pruned = 0; // 露天 listings removed because they ended after the last scan
 let filteredOut = 0; // saved listings removed by a newer filter
@@ -284,7 +399,8 @@ async function api(path, opts = {}) {
 }
 
 function showLogin(text) {
-  ['results', 'editor', 'scanBtn', 'editBtn'].forEach((id) => $(id).classList.add('hidden'));
+  ['results', 'editor', 'scanBtn', 'editBtn', 'searchBox', 'tabs'].forEach((id) => $(id).classList.add('hidden'));
+  $('viewTitle').textContent = '二手遊戲價格追蹤'; $('sum').textContent = '';
   $('login').classList.remove('hidden');
   $('meta').textContent = '請輸入密碼';
   const bad = !!(store.get() && text);
@@ -331,33 +447,50 @@ function view(g) {
   const r = state.results?.games?.[g.id] || {};
   const matches = (r.matches || []).filter(inPlat).sort(byPrice);
   const close = (r.close || []).filter(inPlat).sort(byPrice);
-  return { matches, close, best: matches[0]?.price };
+  return { matches, close, best: matches[0]?.price, near: close[0]?.price };
 }
 
 // Taipei time "2026-12-20 16:48", the same stamp the server writes into the history tab.
 const stamp = (iso) => new Date(Date.parse(iso) + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
 
-function trendHtml(g, best) {
+function historyOf(g, best) {
   const pts = (state.history?.[g.name] || []).filter((p) => p.low);
   const now = state.results?.games?.[g.id]?.scannedAt || state.results?.scannedAt;
   const past = now ? pts.filter((p) => p.t < stamp(now)) : pts;
-  const prev = past[past.length - 1];
-  let out = '';
-  if (prev && best) {
-    const d = best - prev.low;
-    out += d < 0 ? `<div class="trend down">比上次低 ${esc(money(-d))}</div>` : d > 0 ? `<div class="trend">比上次高 ${esc(money(d))}</div>` : '<div class="trend">和上次一樣</div>';
-  }
-  const series = [...past.slice(-11).map((p) => p.low), ...(best ? [best] : [])];
-  if (series.length >= 3) {
-    const w = 72, h = 20, lo = Math.min(...series), hi = Math.max(...series), span = hi - lo || 1;
-    const xy = series.map((v, i) => [Math.round(i * (w - 4) / (series.length - 1)) + 2, Math.round(h - 3 - (v - lo) * (h - 6) / span)]);
-    const last = xy[xy.length - 1];
-    out += `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="最近 ${series.length} 次的最低價"><polyline points="${xy.map((p) => p.join(',')).join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5"/></svg>`;
-  }
-  return out;
+  return { past, prev: past[past.length - 1] };
 }
 
-const oneBtn = (g, cls = 'refresh') => `<button class="${cls}" type="button" data-one="${esc(g.id)}" aria-label="只更新 ${esc(g.name)}" title="只更新這款"${scan ? ' disabled' : ''}>${ico('refresh')}</button>`;
+function histHtml(g, best) {
+  const { past, prev } = historyOf(g, best);
+  let line = '還沒有價格歷史。';
+  if (prev && best) {
+    const d = best - prev.low;
+    line = d < 0 ? `<span class="down">比上次低 ${esc(money(-d))}</span>（上次 ${esc(money(prev.low))}）` : d > 0 ? `比上次高 ${esc(money(d))}（上次 ${esc(money(prev.low))}）` : `和上次一樣（${esc(money(prev.low))}）`;
+  } else if (prev) line = `上次最低 ${esc(money(prev.low))}，這次沒有在價格內的`;
+  const series = [...past.slice(-19).map((p) => p.low), ...(best ? [best] : [])];
+  let chart = '';
+  if (series.length >= 3) {
+    const w = 400, h = 44, lo = Math.min(...series, g.max), hi = Math.max(...series, g.max), span = hi - lo || 1;
+    const y = (v) => Math.round(h - 4 - (v - lo) * (h - 8) / span);
+    const xy = series.map((v, i) => [Math.round(i * (w - 8) / (series.length - 1)) + 4, y(v)]);
+    const last = xy[xy.length - 1];
+    chart = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="最近 ${series.length} 次掃描的最低價，虛線是你的上限"><line class="capl" x1="0" x2="${w}" y1="${y(g.max)}" y2="${y(g.max)}"/><polyline points="${xy.map((p) => p.join(',')).join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="3"/></svg>`;
+  }
+  return `<div class="hist">${line}${chart}</div>`;
+}
+
+// The ruler: from $0 to 20% over your cap, a tick at the cap, a dot at the best price.
+function rulerHtml(g, v) {
+  const price = v.best ?? v.near;
+  if (!price || !g.max) return '<span class="pf">—</span>';
+  const W = 120, top = g.max * 1.2, x = (p) => Math.max(3, Math.min(W - 3, (p / top) * W));
+  const near = !v.best;
+  const pct = Math.round((1 - price / g.max) * 100);
+  const label = near ? `高 ${-pct}%` : pct > 0 ? `低 ${pct}%` : '剛好';
+  return `<span class="ruler${near ? ' near' : ''}"><svg width="${W}" height="14" viewBox="0 0 ${W} 14" aria-hidden="true"><line class="track" x1="2" x2="${W - 2}" y1="7" y2="7"/>${near ? '' : `<line class="fill" x1="${x(price)}" x2="${x(g.max)}" y1="7" y2="7"/>`}<line class="capmark" x1="${x(g.max)}" x2="${x(g.max)}" y1="1" y2="13"/><circle class="dot" cx="${x(price)}" cy="7" r="5"/></svg><span class="pct">${label}</span></span>`;
+}
+
+const oneBtn = (g) => `<button class="iconbtn" type="button" data-one="${esc(g.id)}" aria-label="只更新 ${esc(g.name)}" title="只更新這款"${scan ? ' disabled' : ''}>${ico('refresh')}</button>`;
 
 function badge(g) {
   if (!scan) return '';
@@ -367,58 +500,80 @@ function badge(g) {
   return '';
 }
 
+const wide = () => matchMedia('(min-width:1280px)').matches;
+
+function detailHtml(g) {
+  const v = view(g);
+  const at = state.results?.games?.[g.id]?.scannedAt;
+  const ps = g.platforms.some((p) => /^PS[45]$/.test(p));
+  return `<div class="dh"><div class="grow"><h2>${esc(g.name)} ${badge(g)}</h2><div class="meta">${esc(g.platforms.join(' / '))}${at ? ` · ${esc(short(at))} 更新` : ' · 還沒掃過'}</div></div>${oneBtn(g)}</div>
+    <dl class="kv"><div><dt>最低價</dt><dd class="${v.best ? 'deal' : ''}">${v.best ? esc(money(v.best)) : '—'}</dd></div><div><dt>上限</dt><dd>${esc(money(g.max))}</dd></div><div><dt>在價格內</dt><dd>${v.matches.length}<small>筆</small></dd></div></dl>
+    ${histHtml(g, v.best)}
+    ${v.matches.length ? `<div class="dsec">在價格內</div>${v.matches.map((m) => rowHtml(m, '')).join('')}` : ''}
+    ${v.close.length ? `<div class="dsec near">差一點（高出上限 20% 內）</div>${v.close.map((m) => rowHtml(m, 'close')).join('')}` : ''}
+    ${!v.matches.length && !v.close.length ? '<div class="dhint">這次沒有找到在範圍內的商品。</div>' : ''}
+    <div class="links">${ps ? `<a href="${esc(psStore(g))}" target="_blank" rel="noopener">${ico('search')}PS 官方商店</a>` : ''}<a href="${esc(shopee(g))}" target="_blank" rel="noopener">${ico('search')}在蝦皮搜尋</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">${ico('search')}在旋轉拍賣搜尋</a></div>`;
+}
+
 function renderResults() {
   const res = state.results;
-  const games = state.games.filter((g) => g.enabled !== false && (plat === 'all' || g.platforms.includes(plat)));
   $('meta').textContent = scan ? `正在更新 ${scan.done.size} / ${scan.total} 款` : when(res?.scannedAt);
 
-  const plats = PLATS.filter((p) => state.games.some((g) => g.enabled !== false && g.platforms.includes(p)));
-  $('filters').innerHTML = plats.length > 1 ? ['all', ...plats].map((p) => `<button class="chip" type="button" data-plat="${esc(p)}" aria-pressed="${plat === p}">${p === 'all' ? '全部' : esc(p)}</button>`).join('') : '';
+  const on = state.games.filter((g) => g.enabled !== false);
+  const plats = PLATS.filter((p) => on.some((g) => g.platforms.includes(p)));
+  $('filters').innerHTML = plats.length > 1 ? '<h3>平台</h3>' + ['all', ...plats].map((p) => `<button class="nav" type="button" data-plat="${esc(p)}" aria-pressed="${plat === p}">${p === 'all' ? '全部平台' : esc(p)}<span class="ct">${p === 'all' ? on.length : on.filter((g) => g.platforms.includes(p)).length}</span></button>`).join('') : '';
 
+  const needle = q.trim().toLowerCase();
+  const games = on.filter((g) => (plat === 'all' || g.platforms.includes(plat)) && (!needle || g.name.toLowerCase().includes(needle)));
   const views = games.map((g) => ({ g, ...view(g) }));
   const hits = views.filter((v) => v.matches.length); // keeps your sheet's order
-  const quiet = views.filter((v) => !v.matches.length);
+  const rest = views.filter((v) => !v.matches.length).sort((a, b) => (a.near ? 0 : 1) - (b.near ? 0 : 1));
   const total = hits.reduce((n, v) => n + v.matches.length, 0);
+  if (tab === 'hits' && !hits.length && res) tab = 'all';
 
+  $('tabs').innerHTML = `<button type="button" data-tab="hits" aria-pressed="${tab === 'hits'}">有好價<span class="ct">${hits.length}</span></button><button type="button" data-tab="all" aria-pressed="${tab === 'all'}">全部<span class="ct">${views.length}</span></button>`;
   $('sum').innerHTML = !res ? '還沒有結果，按「掃描」開始。'
-    : hits.length ? `<b>${hits.length}</b> 款在你的價格內，共 <b>${total}</b> 筆。` : '目前沒有在你價格內的遊戲。';
+    : hits.length ? `<b>${hits.length}</b> 款在你的價格內，共 <b>${total}</b> 筆${rest.filter((v) => v.near).length ? `；另有 <b>${rest.filter((v) => v.near).length}</b> 款差一點` : ''}` : '目前沒有在你價格內的遊戲';
 
-  $('list').innerHTML = hits.map(({ g, matches, close, best }) => {
-    const pct = Math.round((1 - best / g.max) * 100);
-    const extra = matches.slice(SHOW);
-    const hidden = extra.length + close.length;
+  const shown = tab === 'hits' ? hits : [...hits, ...rest];
+  if (selected && !shown.some((v) => v.g.id === selected)) selected = null;
+  if (!selected && wide() && shown.length) selected = shown[0].g.id;
+
+  $('list').innerHTML = shown.map(({ g, matches, close, best, near }) => {
     const at = state.results?.games?.[g.id]?.scannedAt;
-    return `<article class="game${scan?.waiting.has(g.id) ? ' waiting' : ''}">
-      <div class="gh">
-        <div class="name"><h2>${esc(g.name)}${badge(g)}</h2><div class="cap">上限 <span class="num">${esc(money(g.max))}</span> · ${matches.length} 筆${at ? ` · <span class="nw">${esc(short(at))} 更新</span>` : ''}</div></div>
-        <div class="best"><span>最低</span><b>${esc(money(best))}</b>${pct >= 10 && pct <= 60 ? `<span class="save">便宜 ${pct}%</span>` : ''}${trendHtml(g, best)}</div>
-        ${oneBtn(g)}
-      </div>
-      ${matches.slice(0, SHOW).map((m) => rowHtml(m, '')).join('')}
-      <details class="more"><summary>${hidden ? `再看 ${hidden} 筆和其他平台` : '在其他平台搜尋'} ${ico('chev')}</summary>
-        ${extra.map((m) => rowHtml(m, '')).join('')}
-        ${close.length ? `<div class="grp">差一點（高出上限 20% 內）</div>${close.map((m) => rowHtml(m, 'close')).join('')}` : ''}
-        <div class="links">${g.platforms.some((p) => /^PS[45]$/.test(p)) ? `<a href="${esc(psStore(g))}" target="_blank" rel="noopener">${ico('search')}PS 官方商店</a>` : ''}<a href="${esc(shopee(g))}" target="_blank" rel="noopener">${ico('search')}蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">${ico('search')}旋轉拍賣</a></div>
-      </details>
-    </article>`;
-  }).join('') || (res ? '' : '<div class="empty">按右上角「掃描」，大約 1 到 4 分鐘會有結果。</div>');
+    const sel = g.id === selected;
+    const bestCell = best ? `<span class="best deal">${esc(money(best))}</span>` : near ? `<span class="best near" title="差一點">${esc(money(near))}</span>` : '<span class="best none">—</span>';
+    return `<tr class="g${sel ? ' sel' : ''}${scan?.waiting.has(g.id) ? ' waiting' : ''}" data-g="${esc(g.id)}" tabindex="0" aria-expanded="${sel}">
+      <td class="c-name"><div class="nm">${esc(g.name)}${badge(g)}</div><div class="pf">${esc(g.platforms.join(' / '))}</div></td>
+      <td class="c-best r">${bestCell}</td>
+      <td class="c-cap r"><span class="cap">${esc(money(g.max))}</span></td>
+      <td class="c-ruler">${rulerHtml(g, { best, near })}</td>
+      <td class="c-n r"><span class="ct2">${matches.length}${close.length ? ` <small>+${close.length}</small>` : ''}</span></td>
+      <td class="c-at"><span class="at">${at ? esc(short(at)) : '—'}</span></td>
+      <td class="c-meta">上限 ${esc(money(g.max))} · ${matches.length} 筆${close.length ? ` · 差一點 ${close.length}` : ''}${at ? ` · ${esc(short(at))}` : ''}</td>
+      <td class="c-act r">${oneBtn(g)}</td>
+    </tr>${sel && !wide() ? `<tr class="drow"><td colspan="8"><div class="detail view-in">${detailHtml(g)}</div></td></tr>` : ''}`;
+  }).join('') || `<tr><td colspan="8" class="empty">${res ? (needle ? '沒有符合的遊戲。' : '目前沒有在你價格內的遊戲，切到「全部」看每一款。') : '按右上角「掃描」，大約 1 到 4 分鐘會有結果。'}</td></tr>`;
 
-  $('quiet').innerHTML = res && quiet.length ? `<details class="quiet"${hits.length ? '' : ' open'}><summary>目前沒有好價的 ${quiet.length} 款 ${ico('chev')}</summary>
-    ${quiet.map(({ g, close }) => `<div class="qrow"><div class="grow">${esc(g.name)}${badge(g)}<small>上限 ${esc(money(g.max))}${close.length ? ` · 差一點 ${close.length} 筆，最低 ${esc(money(close[0].price))}` : ''}</small></div>
-      <a href="${esc(shopee(g))}" target="_blank" rel="noopener">蝦皮</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">旋轉</a>${oneBtn(g)}</div>`).join('')}
-  </details>` : '';
+  const selG = selected && on.find((g) => g.id === selected);
+  const split = wide() && !!res;
+  $('work').classList.toggle('split', split);
+  $('detail').classList.toggle('hidden', !split);
+  if (split) $('detail').innerHTML = selG ? detailHtml(selG) : '<div class="dhint">點一款遊戲看所有商品。</div>';
 
   const st = res?.status;
   const ran = Object.values(res?.games || {}).filter((r) => r.scannedAt === res?.runAt).length;
-  $('status').innerHTML = st ? `<summary>最近一次更新${ran ? ` ${ran} 款` : ''} · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒 · 來源狀態</summary>` +
-    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + (pruned > 0 ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + (filteredOut ? `<p>依新的篩選規則移除 ${filteredOut} 筆</p>` : '') + historyLine(res) : '';
+  $('status').innerHTML = st ? `<h3>來源狀態 · 最近一次更新${ran ? ` ${ran} 款` : ''}，${Math.round((res.durationMs || 0) / 1000)} 秒</h3>` +
+    Object.entries(st).map(([k, v]) => `<div class="src${v.failed ? ' bad' : ''}"><span class="dot" aria-hidden="true"></span><span>${esc(SRC[k] || k)}</span><span>${v.failed ? `失敗 ${v.failed}` : `成功 ${v.ok}`}</span></div>`).join('') +
+    (pruned > 0 ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + (filteredOut ? `<p>依新的篩選規則移除 ${filteredOut} 筆</p>` : '') + historyLine(res) +
+    (Object.values(st).some((v) => v.errors.length) ? `<details><summary>看錯誤訊息</summary>${Object.entries(st).flatMap(([k, v]) => v.errors.map((e) => `<p>${esc(SRC[k] || k)}：${esc(e)}</p>`)).join('')}</details>` : '') : '';
 }
 
 function historyLine(res) {
   const h = res?.history;
   if (h?.ok) return `<p>價格歷史：寫入試算表 ${h.rows} 筆</p>`;
   if (h?.error) return `<p>價格歷史：沒有寫進試算表（${esc(h.error)}）</p>`;
-  return state.historyOn ? '' : '<p>價格歷史：還沒設定，步驟在 README 的「價格歷史」</p>';
+  return state.historyOn ? '' : '<p>價格歷史：還沒設定</p>';
 }
 
 $('filters').addEventListener('click', (e) => {
@@ -427,16 +582,42 @@ $('filters').addEventListener('click', (e) => {
   plat = b.dataset.plat;
   renderResults();
 });
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  tab = b.dataset.tab;
+  renderResults();
+});
+$('q').addEventListener('input', (e) => { q = e.target.value; renderResults(); });
+function pickRow(tr) {
+  const id = tr.dataset.g;
+  selected = selected === id && !wide() ? null : id;
+  renderResults();
+}
+$('list').addEventListener('click', (e) => {
+  if (e.target.closest('button, a')) return;
+  const tr = e.target.closest('tr.g');
+  if (tr) pickRow(tr);
+});
+$('list').addEventListener('keydown', (e) => {
+  const tr = e.target.closest('tr.g');
+  if (!tr || e.target !== tr) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(tr); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const rows = [...$('list').querySelectorAll('tr.g')]; const n = rows[rows.indexOf(tr) + (e.key === 'ArrowDown' ? 1 : -1)]; if (n) { n.focus(); if (wide()) pickRow(n); } }
+});
+let wasWide = wide();
+addEventListener('resize', () => { if (wide() !== wasWide) { wasWide = wide(); renderResults(); } });
 
 // Fade the new view in so it's clear the screen changed.
 function reveal(el) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); window.scrollTo({ top: 0 }); }
 function setGear(open) {
-  const b = $('editBtn');
-  b.setAttribute('aria-pressed', String(open));
-  b.setAttribute('aria-label', open ? '關閉搜尋設定' : '編輯搜尋設定');
-  b.title = open ? '關閉搜尋設定' : '編輯搜尋設定';
-  b.innerHTML = ico(open ? 'x' : 'gear');
+  $('editBtn').setAttribute('aria-pressed', String(open));
+  $('navResults').setAttribute('aria-current', open ? 'false' : 'page');
+  $('viewTitle').textContent = open ? '搜尋設定' : '價格總覽';
+  ['searchBox', 'tabs'].forEach((id) => $(id).classList.toggle('hidden', open));
+  if (open) $('sum').textContent = '每款遊戲的搜尋文字、平台和篩選條件';
 }
+$('navResults').addEventListener('click', () => { if (!$('editor').classList.contains('hidden')) showMain(); });
 
 function showMain() {
   const fromEditor = !$('editor').classList.contains('hidden');
