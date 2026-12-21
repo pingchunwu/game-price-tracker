@@ -7,7 +7,8 @@ const SECRET = '換成你自己想的一串字'; // Replace with your own secret
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
-    if (!SECRET || SECRET === '換成你自己想的一串字' || String(body.secret).trim() !== SECRET.trim()) return reply({ ok: false, error: 'wrong secret' });
+    if (!SECRET || SECRET === '換成你自己想的一串字') return reply({ ok: false, error: 'SECRET in the script is still the example text' });
+    if (String(body.secret).trim() !== SECRET.trim()) return reply({ ok: false, error: 'wrong secret' });
     const tab = String(body.tab || '價格歷史').slice(0, 50);
     const rows = Array.isArray(body.rows) ? body.rows : [];
     const ss = SpreadsheetApp.getActiveSpreadsheet();
