@@ -1,6 +1,6 @@
 # 二手遊戲價格追蹤 Used game price tracker
 
-一個放在你自己 Vercel 帳號上的小網站：每天早上 8 點自動到 **露天**、**Yahoo 拍賣** 和比價網站 **飛比 Feebee**（含蝦皮、iOPEN Mall、樂天等商店）搜尋你清單上的遊戲，列出在你價格範圍內的二手片。用手機打開就能看結果、改清單、按「掃描」選要更新哪幾款（或在單款遊戲上按更新）。打開網站時會順便確認露天商品還在不在，已下架的會移除。不需要 Claude。
+一個放在你自己 Vercel 帳號上的小網站：每天早上 8 點自動到 **露天**、**Yahoo 拍賣** 和比價網站 **飛比 Feebee**（含蝦皮、iOPEN Mall、樂天等商店）搜尋你清單上的遊戲，PS 遊戲也會查 **PlayStation Store 台灣官方** 的數位版價格，列出在你價格範圍內的二手片。用手機打開就能看結果、改清單、按「掃描」選要更新哪幾款（或在單款遊戲上按更新）。打開網站時會順便確認露天商品還在不在，已下架的會移除。不需要 Claude。
 
 A small web app on your own Vercel account. Every day at 08:00 (Taipei) it searches **Ruten**, **Yahoo Auctions Taiwan** and the **Feebee** price-comparison site (which lists Shopee, iOPEN Mall, Rakuten and others) for the games on your list and shows the listings inside your price range. Open it on your phone to see results, edit the list, or tap Scan now. No Claude involved.
 
@@ -55,6 +55,7 @@ The script only appends rows to that one tab, and only when the request carries 
 - Vercel 免費方案的排程每天只能跑一次，時間可能前後差一小時內。要更常檢查就按「立即掃描」。
 - 掃描是從 Vercel 東京機房發出的；如果露天、Yahoo 或飛比擋這些 IP，「來源狀態」會顯示失敗。
 - 判斷靠商品標題：標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會被略過；保護盒、單鐵盒、序號等不是遊戲本體的也略過；有多種價格選項的露天商品也略過。Yahoo 只看每次搜尋的前 12 筆。
+- PS 官方商店的價格是數位版，標示「數位版」；只算遊戲本體，追加內容、服裝等會略過。官方搜尋是模糊比對，名稱太短可能找到別款，可在編輯頁改「搜尋文字」或「標題必須含」。
 - 打開網站時只會重新確認露天的商品是否已下架；Yahoo 和飛比的商品要等下次掃描才會更新。
 - 蝦皮本身要登入才能搜尋，所以改從飛比讀蝦皮的商品；飛比只收錄一部分蝦皮賣場，標示「補貨中」的會略過，飛比上的露天和 Yahoo 商品也略過（已直接掃描）。飛比每次只看第一頁（約 20 筆，價格低到高）。
   Shopee itself needs a login, so Shopee listings come via Feebee, which carries only part of Shopee; items marked out of stock, and Feebee's copies of Ruten and Yahoo items, are skipped. Only Feebee's first page (about 20, cheapest first) is read.

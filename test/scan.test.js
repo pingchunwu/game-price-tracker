@@ -131,3 +131,29 @@ test('rutenGone finds 露天 listings that ended, are out of stock or no longer 
   // An unclear answer keeps everything rather than hiding good listings.
   assert.deepEqual(await rutenGone(['22512996306375'], async () => ({ error: 'busy' })), []);
 });
+
+test('PlayStation Store: reads products from the page data and keeps only the game itself', async () => {
+  const { parsePsStore, scanPsStore } = await import('../lib/scan.js');
+  const nd = { props: { apolloState: {
+    'Product:JP0001-GOW': { __typename: 'Product', id: 'HP9000-PPSA01234_00-GOWR', name: '戰神：諸神黃昏 (中英韓文版)', platforms: ['PS5', 'PS4'], storeDisplayClassification: 'FULL_GAME', price: { __ref: 'SkuPrice:1' } },
+    'SkuPrice:1': { basePrice: 'NT$1,990', discountedPrice: 'NT$995', discountText: '-50%', isFree: false },
+    'Product:DLC': { __typename: 'Product', id: 'HP9000-PPSA01234_00-VALHALLA', name: '戰神：諸神黃昏 英靈殿', platforms: ['PS5'], storeDisplayClassification: 'ADD_ON', price: { basePrice: 'NT$0', discountedPrice: '免費', isFree: true } },
+    'Product:SKIN': { __typename: 'Product', id: 'HP9000-PPSA01234_00-SKIN', name: '戰神：諸神黃昏 服裝組', platforms: ['PS5'], storeDisplayClassification: 'COSTUME', price: { basePrice: 'NT$150', discountedPrice: 'NT$150' } },
+  } } };
+  const html = `<html><title>PlayStation Store</title><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nd)}</script></html>`;
+  const rows = parsePsStore(html);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].price, 995);
+  const game = { id: 'g1', name: '諸神黃昏', query: '諸神黃昏', platforms: ['PS5'], max: 1100 };
+  const found = await scanPsStore(game, async (url) => { assert.match(url, /store\.playstation\.com\/zh-hant-tw\/search\//); return html; });
+  assert.deepEqual(found.map((r) => [r.title, r.price, r.platform, r.source]), [['戰神：諸神黃昏 (中英韓文版)', 995, 'PS5', 'psstore']]);
+  assert.match(found[0].url, /^https:\/\/store\.playstation\.com\/zh-hant-tw\/product\//);
+});
+
+test('PlayStation Store: falls back to the product tiles', async () => {
+  const { parsePsStore } = await import('../lib/scan.js');
+  const html = `<ul><li><a href="/zh-hant-tw/product/HP0001-CUSA1_00-GAME"><span data-qa="search#productTile0#product-name">巫師 3：狂獵 完整版</span><span>PS5</span><span data-qa="search#productTile0#price#display-price">NT$330</span><s data-qa="search#productTile0#price#price-strikethrough">NT$1,100</s></a></li>
+  <li><a href="/zh-hant-tw/product/HP0001-CUSA1_00-DLC"><span data-qa="search#productTile1#product-name">石之心</span><span data-qa="search#productTile1#product-type">追加內容</span><span data-qa="search#productTile1#price#display-price">NT$300</span></a></li></ul>`;
+  const rows = parsePsStore(html);
+  assert.deepEqual(rows.map((r) => [r.title, r.price, r.base, r.type]), [['巫師 3：狂獵 完整版', 330, 1100, ''], ['石之心', 300, null, '追加內容']]);
+});
