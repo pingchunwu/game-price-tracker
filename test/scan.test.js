@@ -144,7 +144,7 @@ test('PlayStation Store: reads products from the page data and keeps only the ga
   const rows = parsePsStore(html);
   assert.equal(rows.length, 3);
   assert.equal(rows[0].price, 995);
-  const game = { id: 'g1', name: '諸神黃昏', query: '諸神黃昏', platforms: ['PS5'], max: 1100 };
+  const game = { id: 'g1', name: '諸神黃昏', query: '諸神黃昏', keywords: '', exclude: '', platforms: ['PS5'], max: 1100 };
   const found = await scanPsStore(game, async (url) => { assert.match(url, /store\.playstation\.com\/zh-hant-tw\/search\//); return html; });
   assert.deepEqual(found.map((r) => [r.title, r.price, r.platform, r.source]), [['戰神：諸神黃昏 (中英韓文版)', 995, 'PS5', 'psstore']]);
   assert.match(found[0].url, /^https:\/\/store\.playstation\.com\/zh-hant-tw\/product\//);
@@ -156,4 +156,15 @@ test('PlayStation Store: falls back to the product tiles', async () => {
   <li><a href="/zh-hant-tw/product/HP0001-CUSA1_00-DLC"><span data-qa="search#productTile1#product-name">石之心</span><span data-qa="search#productTile1#product-type">追加內容</span><span data-qa="search#productTile1#price#display-price">NT$300</span></a></li></ul>`;
   const rows = parsePsStore(html);
   assert.deepEqual(rows.map((r) => [r.title, r.price, r.base, r.type]), [['巫師 3：狂獵 完整版', 330, 1100, ''], ['石之心', 300, null, '追加內容']]);
+});
+
+test('PlayStation Store: falls back to the English name when the Chinese title finds nothing', async () => {
+  const { scanPsStore, psQueries } = await import('../lib/scan.js');
+  const game = { id: 'g9', name: '諸神黃昏', query: '諸神黃昏', keywords: '', exclude: '', platforms: ['PS5'], max: 1100 };
+  assert.deepEqual(psQueries(game), ['戰神 諸神黃昏', 'ragnarok']);
+  const tiles = `<a href="/zh-hant-tw/product/EP9000-PPSA08338_00-GOWRAGNAROK00000"><span data-qa="search#productTile0#product-name">《God of War Ragnarök》 (簡體中文, 韓文, 英文, 繁體中文)</span><span>PS5</span><span data-qa="search#productTile0#price#display-price">NT$835</span><s data-qa="search#productTile0#price#price-strikethrough">NT$1,990</s></a>`;
+  const asked = [];
+  const rows = await scanPsStore(game, async (url) => { asked.push(decodeURIComponent(url.split('/search/')[1])); return asked.length === 1 ? '<title>PlayStation Store</title>' : tiles; });
+  assert.deepEqual(asked, ['戰神 諸神黃昏', 'ragnarok']);
+  assert.deepEqual(rows.map((r) => [r.price, r.platform, r.shop]), [[835, 'PS5', '原價 NT$1,990']]);
 });
