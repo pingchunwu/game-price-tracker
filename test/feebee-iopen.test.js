@@ -60,3 +60,11 @@ test('without list items, each title still gets the link around it', () => {
   const rows = parseFeebee(flat);
   assert.deepEqual(rows.map((r) => [r.price, r.url.slice(-3)]), [[800, 'AAA'], [1400, 'BBB']]);
 });
+
+test('a numbered title only matches that number', () => {
+  const g = { name: 'CoD4', keywords: '現代戰爭4, 現代戰爭 4, modern warfare 4, mw4' };
+  for (const t of ['PS4 決勝時刻 現代戰爭 2 中文版 Call of Duty', '摩力科 二手 現貨 PS4 決勝時刻 現代戰爭 2275751708118', '全新ps4遊戲片 決勝時刻系列中文版 現代戰爭2019 冷戰', 'PS5 現代戰爭 40 測試'])
+    assert.equal(matchTitle(t, g, '', '').ok, false, t);
+  for (const t of ['PS5 決勝時刻：現代戰爭4 中文版 二手', 'PS5 決勝時刻 現代戰爭 4 中文', 'PS5 Call of Duty Modern Warfare 4 中文版'])
+    assert.equal(matchTitle(t, g, '', '').ok, true, t);
+});
