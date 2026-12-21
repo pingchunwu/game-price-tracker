@@ -83,3 +83,13 @@ test('a game named only as the studio\'s other work does not count', () => {
   assert.equal(matchTitle('【二手遊戲】PS4 雙人成行 冒險遊戲 雙人協力遊玩 雙影奇境團隊開發 IT TAKES TWO 中文版【台中恐龍電玩】', g, 'PS4', '').ok, false);
   assert.equal(matchTitle('PS5 雙影奇境 Split Fiction 中文版 二手', g, 'PS5', '').ok, true);
 });
+
+test('a Shopee price far under the cap is dropped, since its page cannot be checked', async () => {
+  const { feebeeSuspect } = await import('../lib/scan.js');
+  const g = { name: '破曉傳奇', max: 500 };
+  assert.equal(feebeeSuspect({ source: 'feebee', price: 162, shop: null }, g), true);
+  assert.equal(feebeeSuspect({ source: 'feebee', price: 162, shop: '蝦皮購物 - 鼎豐' }, g), true);
+  assert.equal(feebeeSuspect({ source: 'feebee', price: 320, shop: '蝦皮購物 - x' }, g), false);
+  assert.equal(feebeeSuspect({ source: 'feebee', price: 162, shop: 'iOPEN Mall - x' }, g), false);
+  assert.equal(feebeeSuspect({ source: 'feebee', price: 162, shop: '蝦皮購物 - x' }, { ...g, min: 100 }), false);
+});

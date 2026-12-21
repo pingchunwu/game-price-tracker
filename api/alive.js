@@ -2,6 +2,7 @@ import { getJSON, setJSON, storageReady } from '../lib/store.js';
 import { authorized, deny } from '../lib/auth.js';
 import { rutenGone } from '../lib/scan.js';
 import { matchTitle } from '../lib/match.js';
+import { feebeeSuspect } from '../lib/scan.js';
 import { loadGames } from '../lib/games.js';
 
 // Re-checks the 露天 listings on the page and removes the ones that ended since the last scan.
@@ -19,7 +20,7 @@ export default async function handler(req, res) {
     // Listings saved before a filter was added are dropped too, so a new rule takes effect without waiting for a scan.
     const games = await loadGames().catch(() => []);
     let filtered = 0;
-    const fails = (m, g) => m.source !== 'psstore' && g && !matchTitle(m.title, g, m.platform, m.cond).ok;
+    const fails = (m, g) => m.source !== 'psstore' && g && (!matchTitle(m.title, g, m.platform, m.cond).ok || feebeeSuspect(m, g));
     for (const [id, r] of Object.entries(results.games)) {
       const g = games.find((x) => x.id === id);
       for (const m of [...(r.matches || []), ...(r.close || [])]) if (fails(m, g)) { gone.add(m.source + ':' + m.id); filtered++; }
