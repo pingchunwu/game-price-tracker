@@ -142,8 +142,9 @@ test('PlayStation Store: keeps only the game itself, from the store search answe
     psItem('EP4497-PPSA03977_00-00000000000GOTY8', '巫師3：狂獵 — 重製版 (簡體中文, 韓文, 英文, 繁體中文)', 'PREMIUM_EDITION', 'NT$745', 'NT$1,490', ['PS4', 'PS5'], { price: { basePrice: 'NT$1,490', discountedPrice: 'NT$745', discountText: '-50%', isFree: false } }),
     psItem('HP4497-CUSA01490_00-ASIAPLACEHOLDER0', '巫師3：狂獵 - 血與酒 (中日英韓文版)', 'OTHER', '免費', '免費', ['PS4']),
     psItem('HP4497-CUSA01490_00-STONE', '巫師3：狂獵 石之心 (中英韓文版)', 'ADD_ON_PACK', 'NT$300', 'NT$300', ['PS4']),
+    psItem('HP4497-CUSA01490_00-EXP', '巫師3：狂獵 擴充內容 (中英韓文版)', 'FULL_GAME', 'NT$200', 'NT$200', ['PS4']),
   ]);
-  assert.equal(parsePsSearch(answer).length, 3);
+  assert.equal(parsePsSearch(answer).length, 4);
   assert.equal(parsePsSearch({ errors: [{}] }), null);
   const game = { id: 'g5', name: '巫師三', query: '巫師3', keywords: '巫師3, 巫師三, witcher 3', exclude: '', platforms: ['PS5', 'PS4'], max: 450 };
   const calls = [];
