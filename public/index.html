@@ -109,6 +109,15 @@ table.games{width:100%;border-collapse:collapse;font-size:14px}
 .games td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
 .games tr:last-child td{border-bottom:0}
 .games th.r,.games td.r{text-align:right}
+.sorth{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:4px 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sorth:hover{color:var(--ink)}
+th[aria-sort=ascending] .sorth,th[aria-sort=descending] .sorth{color:var(--ink);font-weight:600}
+.sorth .arrow{font-family:var(--num);min-width:.7em}
+.sortsel select{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;font-size:14px}
+@media(min-width:760px){.sortsel{display:none!important}}
+.lsort{display:flex;gap:6px;padding:12px 18px 0}
+.lsort button{height:30px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:12px;cursor:pointer;color:var(--mute)}
+.lsort button[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
 tr.g{cursor:pointer;transition:background-color .12s}
 tr.g:hover{background:var(--soft)}
 tr.g.sel{background:var(--sel)}
@@ -309,6 +318,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
       <div class="grow"><h1 id="viewTitle">價格總覽</h1><div class="sub" id="sum"></div></div>
       <label class="search hidden" id="searchBox"><span class="hidden">篩選遊戲</span><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="篩選遊戲名稱" autocomplete="off"></label>
       <div class="seg hidden" id="tabs" role="group" aria-label="顯示範圍"></div>
+      <label class="sortsel hidden" id="sortBox"><span class="hidden">排序</span><select id="sortSel" aria-label="排序"></select></label>
       <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
     </div>
     <div class="progress hidden" id="prog" role="progressbar" aria-label="掃描進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
@@ -327,7 +337,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 
     <section id="results" class="hidden">
       <div class="work" id="work">
-        <div class="tbl"><table class="games"><thead><tr><th>遊戲</th><th class="r">最低價</th><th class="r">上限</th><th>價格位置</th><th class="r">筆數</th><th>更新</th><th><span class="hidden">動作</span></th></tr></thead><tbody id="list"></tbody></table></div>
+        <div class="tbl"><table class="games"><thead id="thead"></thead><tbody id="list"></tbody></table></div>
         <aside class="detail hidden" id="detail" aria-live="polite"></aside>
       </div>
       <div id="quiet" class="hidden"></div>
@@ -384,6 +394,11 @@ const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/
 let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false };
 let draft = null, editing = null, plat = 'all';
 let tab = 'hits', q = '', selected = null; // table view: which tab, name filter, open game
+// Sorting, remembered between visits. 'sheet' keeps your Google Sheet's order.
+const SORTS = { sheet: '表格順序', best: '最低價', pct: '低於上限', n: '筆數', at: '更新時間', name: '名稱', cap: '上限' };
+const loadPref = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+let sort = loadPref('gpt-sort', { key: 'sheet', dir: 1 });
+let lsort = loadPref('gpt-lsort', 1); // listings in the detail panel: 1 = cheapest first, -1 = priciest first
 let scan = null; // { runAt, waiting:Set, busy:Set, done:Set, total }
 let pruned = 0; // 露天 listings removed because they ended after the last scan
 let filteredOut = 0; // saved listings removed by a newer filter
@@ -399,7 +414,7 @@ async function api(path, opts = {}) {
 }
 
 function showLogin(text) {
-  ['results', 'editor', 'scanBtn', 'editBtn', 'searchBox', 'tabs'].forEach((id) => $(id).classList.add('hidden'));
+  ['results', 'editor', 'scanBtn', 'editBtn', 'searchBox', 'tabs', 'sortBox'].forEach((id) => $(id).classList.add('hidden'));
   $('viewTitle').textContent = '二手遊戲價格追蹤'; $('sum').textContent = '';
   $('login').classList.remove('hidden');
   $('meta').textContent = '請輸入密碼';
@@ -446,9 +461,11 @@ const inPlat = (m) => plat === 'all' || m.platform === plat;
 
 function view(g) {
   const r = state.results?.games?.[g.id] || {};
-  const matches = (r.matches || []).filter(inPlat).sort(byPrice);
-  const close = (r.close || []).filter(inPlat).sort(byPrice);
-  return { matches, close, best: matches[0]?.price, near: close[0]?.price };
+  const ord = (a, b) => byPrice(a, b) * lsort;
+  const matches = (r.matches || []).filter(inPlat).sort(ord);
+  const close = (r.close || []).filter(inPlat).sort(ord);
+  const low = (list) => list.reduce((m, x) => (m == null || x.price < m ? x.price : m), null);
+  return { matches, close, best: low(matches) ?? undefined, near: low(close) ?? undefined };
 }
 
 // Taipei time "2026-12-20 16:48", the same stamp the server writes into the history tab.
@@ -510,6 +527,7 @@ function detailHtml(g) {
   return `<div class="dh"><div class="grow"><h2>${esc(g.name)} ${badge(g)}</h2><div class="meta">${esc(g.platforms.join(' / '))}${at ? ` · ${esc(short(at))} 更新` : ' · 還沒掃過'}</div></div>${oneBtn(g)}</div>
     <dl class="kv"><div><dt>最低價</dt><dd class="${v.best ? 'deal' : ''}">${v.best ? esc(money(v.best)) : '—'}</dd></div><div><dt>上限</dt><dd>${esc(money(g.max))}</dd></div><div><dt>在價格內</dt><dd>${v.matches.length}<small>筆</small></dd></div></dl>
     ${histHtml(g, v.best)}
+    ${v.matches.length || v.close.length ? `<div class="lsort" role="group" aria-label="商品排序"><button type="button" data-lsort="1" aria-pressed="${lsort === 1}">價格 低→高</button><button type="button" data-lsort="-1" aria-pressed="${lsort === -1}">價格 高→低</button></div>` : ''}
     ${v.matches.length ? `<div class="dsec">在價格內</div>${v.matches.map((m) => rowHtml(m, '')).join('')}` : ''}
     ${v.close.length ? `<div class="dsec near">差一點（高出上限 20% 內）</div>${v.close.map((m) => rowHtml(m, 'close')).join('')}` : ''}
     ${!v.matches.length && !v.close.length ? '<div class="dhint">這次沒有找到在範圍內的商品。</div>' : ''}
@@ -536,7 +554,20 @@ function renderResults() {
   $('sum').innerHTML = !res ? '還沒有結果，按「掃描」開始。'
     : hits.length ? `<b>${hits.length}</b> 款在你的價格內，共 <b>${total}</b> 筆${rest.filter((v) => v.near).length ? `；另有 <b>${rest.filter((v) => v.near).length}</b> 款差一點` : ''}` : '目前沒有在你價格內的遊戲';
 
-  const shown = tab === 'hits' ? hits : [...hits, ...rest];
+  let shown = tab === 'hits' ? hits : [...hits, ...rest];
+  if (sort.key !== 'sheet') {
+    const at = (g) => Date.parse(state.results?.games?.[g.id]?.scannedAt || '') || 0;
+    const price = (v) => v.best ?? v.near;
+    const val = { best: price, pct: (v) => (price(v) ? 1 - price(v) / v.g.max : null), n: (v) => v.matches.length, at: (v) => at(v.g) || null, name: (v) => v.g.name, cap: (v) => v.g.max }[sort.key];
+    shown = [...shown].sort((a, b) => {
+      const x = val(a), y = val(b);
+      if (x == null || y == null) return (x == null) - (y == null); // no price always last
+      return (typeof x === 'string' ? x.localeCompare(y, 'zh-Hant') : x - y) * sort.dir;
+    });
+  }
+  const th = (key, label, cls = '') => `<th class="${cls}" aria-sort="${sort.key === key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth" data-sort="${key}">${label}<span class="arrow" aria-hidden="true">${sort.key === key ? (sort.dir > 0 ? '↑' : '↓') : ''}</span></button></th>`;
+  $('thead').innerHTML = `<tr>${th('name', '遊戲')}${th('best', '最低價', 'r')}${th('cap', '上限', 'r')}${th('pct', '價格位置')}${th('n', '筆數', 'r')}${th('at', '更新')}<th><button type="button" class="sorth" data-sort="sheet" title="回到表格順序">${sort.key === 'sheet' ? '' : '重設'}</button></th></tr>`;
+  $('sortSel').innerHTML = Object.entries(SORTS).flatMap(([k, l]) => k === 'sheet' ? [[k, 1, l]] : [[k, defDir(k), l + (defDir(k) > 0 ? ' ↑' : ' ↓')], [k, -defDir(k), l + (defDir(k) > 0 ? ' ↓' : ' ↑')]]).map(([k, d, l]) => `<option value="${k}:${d}"${sort.key === k && (k === 'sheet' || sort.dir === d) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   if (selected && !shown.some((v) => v.g.id === selected)) selected = null;
   if (!selected && wide() && shown.length) selected = shown[0].g.id;
 
@@ -590,6 +621,22 @@ $('tabs').addEventListener('click', (e) => {
   renderResults();
 });
 $('q').addEventListener('input', (e) => { q = e.target.value; renderResults(); });
+// Sensible first direction: cheapest, deepest discount, most listings and newest first; names A to Z.
+function defDir(key) { return { pct: -1, n: -1, at: -1 }[key] || 1; }
+function setSort(key, dir) {
+  sort = key === 'sheet' ? { key: 'sheet', dir: 1 } : { key, dir: dir ?? (sort.key === key ? -sort.dir : defDir(key)) };
+  try { localStorage.setItem('gpt-sort', JSON.stringify(sort)); } catch {}
+  renderResults();
+}
+$('thead').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (b) setSort(b.dataset.sort); });
+$('sortSel').addEventListener('change', (e) => { const [k, d] = e.target.value.split(':'); setSort(k, +d); });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lsort]');
+  if (!b) return;
+  lsort = +b.dataset.lsort;
+  try { localStorage.setItem('gpt-lsort', String(lsort)); } catch {}
+  renderResults();
+});
 function pickRow(tr) {
   const id = tr.dataset.g;
   selected = selected === id && !wide() ? null : id;
@@ -615,7 +662,7 @@ function setGear(open) {
   $('editBtn').setAttribute('aria-pressed', String(open));
   $('navResults').setAttribute('aria-current', open ? 'false' : 'page');
   $('viewTitle').textContent = open ? '搜尋設定' : '價格總覽';
-  ['searchBox', 'tabs'].forEach((id) => $(id).classList.toggle('hidden', open));
+  ['searchBox', 'tabs', 'sortBox'].forEach((id) => $(id).classList.toggle('hidden', open));
   if (open) $('sum').textContent = '每款遊戲的搜尋文字、平台和篩選條件';
 }
 $('navResults').addEventListener('click', () => { if (!$('editor').classList.contains('hidden')) showMain(); });
