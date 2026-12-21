@@ -72,7 +72,7 @@ test('a numbered title only matches that number', () => {
 test('CoD4 means this year\'s 現代戰爭4, never the 2007 Call of Duty 4', async () => {
   const { lookup } = await import('../lib/catalog.js');
   const k = lookup('CoD4');
-  const g = { name: 'CoD4', keywords: k.keywords, exclude: k.exclude };
+  const g = { name: 'CoD4', keywords: k.keywords, exclude: '', never: k.never };
   for (const t of ['PS4 決勝時刻4：現代戰爭 重製版 Modern Warfare 4', 'PS3 Call of Duty 4 Modern Warfare 4 中文', 'PS4 決勝時刻 現代戰爭4 Remastered'])
     assert.equal(matchTitle(t, g, '', '').ok, false, t);
   assert.equal(matchTitle('【東京電玩】PS5 決勝時刻 現代戰爭4 COD MW4 中文版 中古遊戲 二手', g, '', '').ok, true);
