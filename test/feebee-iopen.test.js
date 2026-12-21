@@ -77,3 +77,9 @@ test('CoD4 means this year\'s 現代戰爭4, never the 2007 Call of Duty 4', asy
     assert.equal(matchTitle(t, g, '', '').ok, false, t);
   assert.equal(matchTitle('【東京電玩】PS5 決勝時刻 現代戰爭4 COD MW4 中文版 中古遊戲 二手', g, '', '').ok, true);
 });
+
+test('a game named only as the studio\'s other work does not count', () => {
+  const g = { name: '雙影奇境', keywords: '雙影奇境, split fiction' };
+  assert.equal(matchTitle('【二手遊戲】PS4 雙人成行 冒險遊戲 雙人協力遊玩 雙影奇境團隊開發 IT TAKES TWO 中文版【台中恐龍電玩】', g, 'PS4', '').ok, false);
+  assert.equal(matchTitle('PS5 雙影奇境 Split Fiction 中文版 二手', g, 'PS5', '').ok, true);
+});

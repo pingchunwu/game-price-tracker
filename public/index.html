@@ -315,6 +315,8 @@ function rowHtml(m, cls) {
   else if (m.shipping === 0) bits.push('免運');
   if (m.digital && m.shop) bits.push(m.shop);
   if (m.bid) bits.push('競標');
+  // Shopee pages need a sign-in, so its stock can't be checked; Feebee's copy can be out of date.
+  if (m.source === 'feebee' && /蝦皮/.test(m.shop || '')) bits.push('蝦皮・可能已售完');
   const full = [m.title, m.cond ? '賣家標示：' + m.cond : '', m.shop || ''].filter(Boolean).join('\n');
   return `<a class="row ${cls}" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" title="${esc(full)}">
     <span class="p">${esc(money(m.price))}</span>
