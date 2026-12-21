@@ -32,6 +32,7 @@ Every scan adds one row per game to a 價格歷史 tab of your sheet (time, game
 The script only appends rows to that one tab, and only when the request carries your secret. Anyone with your sheet link can read the history tab, like the game list.
 
 - 如果「來源狀態」顯示「wrong secret」：Apps Script 的 `SECRET` 和 Vercel 的 `HISTORY_SECRET` 要完全一樣；改完程式要到「部署 → 管理部署作業」部署**新版本**，改了 Vercel 設定要重新部署 Vercel。
+- 還是不行的話，最簡單是「部署 → 新增部署作業」開一個全新的網頁應用程式，把新的 /exec 網址貼到 Vercel 的 `HISTORY_URL`。
 
 ## 部署 Deploy (about 10 minutes)
 
