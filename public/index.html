@@ -179,6 +179,9 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 .pk-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
 
 @media(max-width:480px){.gh{padding:12px 14px 8px}.row{padding:10px 14px;grid-template-columns:64px minmax(0,1fr) 18px}.best b{font-size:20px}}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view-in{animation:viewIn .24s cubic-bezier(.2,.7,.3,1)}
+#editBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -196,7 +199,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   <div class="wrap top">
     <h1>二手遊戲價格追蹤<small id="meta">載入中…</small></h1>
     <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
-    <button class="btn icon hidden" id="editBtn" type="button" aria-label="編輯搜尋設定" title="編輯搜尋設定"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
+    <button class="btn icon hidden" id="editBtn" type="button" aria-label="編輯搜尋設定" title="編輯搜尋設定" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
   <div class="progress hidden" id="prog" role="progressbar" aria-label="掃描進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 </header>
@@ -423,7 +426,19 @@ $('filters').addEventListener('click', (e) => {
   renderResults();
 });
 
+// Fade the new view in so it's clear the screen changed.
+function reveal(el) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); window.scrollTo({ top: 0 }); }
+function setGear(open) {
+  const b = $('editBtn');
+  b.setAttribute('aria-pressed', String(open));
+  b.setAttribute('aria-label', open ? '關閉搜尋設定' : '編輯搜尋設定');
+  b.title = open ? '關閉搜尋設定' : '編輯搜尋設定';
+  b.innerHTML = ico(open ? 'x' : 'gear');
+}
+
 function showMain() {
+  const fromEditor = !$('editor').classList.contains('hidden');
+  setGear(false);
   $('login').classList.add('hidden');
   $('editor').classList.add('hidden');
   $('results').classList.remove('hidden');
@@ -433,6 +448,7 @@ function showMain() {
   const sheetNote = sh?.error ? `<div class="note err">讀不到 Google 試算表，先用上次讀到的清單。（${esc(sh.error)}）</div>` : '';
   $('msg').innerHTML = sheetNote + (state.storage ? '' : '<div class="note err">儲存空間還沒設定：請在 Vercel 專案的 Storage 連接 Upstash Redis，然後重新部署。</div>');
   renderResults();
+  if (fromEditor) reveal($('results'));
 }
 
 async function load() {
@@ -624,12 +640,15 @@ $('edList').addEventListener('submit', (e) => {
 });
 
 $('editBtn').addEventListener('click', () => {
+  if (!$('editor').classList.contains('hidden')) return showMain(); // second tap closes
   draft = JSON.parse(JSON.stringify(state.games)); editing = null;
   $('results').classList.add('hidden'); $('editor').classList.remove('hidden');
   const link = sheetLink(state.sheet?.url);
   $('addBtn').classList.toggle('hidden', !!state.sheet);
   $('edMsg').innerHTML = state.sheet ? `<div class="note">遊戲清單和價格來自你的 Google 試算表，新增、刪除、改價格請到試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表</a>）` : ''}。這裡只調整每款怎麼搜尋。</div>` : '';
   renderEditor();
+  setGear(true);
+  reveal($('editor'));
 });
 $('addBtn').addEventListener('click', () => { draft.push(blank()); editing = draft.length - 1; renderEditor(); });
 $('doneBtn').addEventListener('click', showMain);
