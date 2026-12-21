@@ -132,39 +132,46 @@ test('rutenGone finds 露天 listings that ended, are out of stock or no longer 
   assert.deepEqual(await rutenGone(['22512996306375'], async () => ({ error: 'busy' })), []);
 });
 
-test('PlayStation Store: reads products from the page data and keeps only the game itself', async () => {
-  const { parsePsStore, scanPsStore } = await import('../lib/scan.js');
-  const nd = { props: { apolloState: {
-    'Product:JP0001-GOW': { __typename: 'Product', id: 'HP9000-PPSA01234_00-GOWR', name: '戰神：諸神黃昏 (中英韓文版)', platforms: ['PS5', 'PS4'], storeDisplayClassification: 'FULL_GAME', price: { __ref: 'SkuPrice:1' } },
-    'SkuPrice:1': { basePrice: 'NT$1,990', discountedPrice: 'NT$995', discountText: '-50%', isFree: false },
-    'Product:DLC': { __typename: 'Product', id: 'HP9000-PPSA01234_00-VALHALLA', name: '戰神：諸神黃昏 英靈殿', platforms: ['PS5'], storeDisplayClassification: 'ADD_ON', price: { basePrice: 'NT$0', discountedPrice: '免費', isFree: true } },
-    'Product:SKIN': { __typename: 'Product', id: 'HP9000-PPSA01234_00-SKIN', name: '戰神：諸神黃昏 服裝組', platforms: ['PS5'], storeDisplayClassification: 'COSTUME', price: { basePrice: 'NT$150', discountedPrice: 'NT$150' } },
-  } } };
-  const html = `<html><title>PlayStation Store</title><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nd)}</script></html>`;
-  const rows = parsePsStore(html);
-  assert.equal(rows.length, 3);
-  assert.equal(rows[0].price, 995);
-  const game = { id: 'g1', name: '諸神黃昏', query: '諸神黃昏', keywords: '', exclude: '', platforms: ['PS5'], max: 1100 };
-  const found = await scanPsStore(game, async (url) => { assert.match(url, /store\.playstation\.com\/zh-hant-tw\/search\//); return html; });
-  assert.deepEqual(found.map((r) => [r.title, r.price, r.platform, r.source]), [['戰神：諸神黃昏 (中英韓文版)', 995, 'PS5', 'psstore']]);
-  assert.match(found[0].url, /^https:\/\/store\.playstation\.com\/zh-hant-tw\/product\//);
+const psAnswer = (items) => ({ data: { universalSearch: { results: items } } });
+const psItem = (id, name, cls, price, base, platforms = ['PS4', 'PS5'], extra = {}) => ({ __typename: 'Product', id, name, storeDisplayClassification: cls, platforms, price: { basePrice: base, discountedPrice: price, discountText: null, isFree: price === '免費' }, ...extra });
+
+test('PlayStation Store: keeps only the game itself, from the store search answer', async () => {
+  const { parsePsSearch, scanPsStore, psSearchUrl } = await import('../lib/scan.js');
+  const answer = psAnswer([
+    { __typename: 'Concept', id: '10018798', name: '《巫師 4》', price: null },
+    psItem('EP4497-PPSA03977_00-00000000000GOTY8', '巫師3：狂獵 — 重製版 (簡體中文, 韓文, 英文, 繁體中文)', 'PREMIUM_EDITION', 'NT$745', 'NT$1,490', ['PS4', 'PS5'], { price: { basePrice: 'NT$1,490', discountedPrice: 'NT$745', discountText: '-50%', isFree: false } }),
+    psItem('HP4497-CUSA01490_00-ASIAPLACEHOLDER0', '巫師3：狂獵 - 血與酒 (中日英韓文版)', 'OTHER', '免費', '免費', ['PS4']),
+    psItem('HP4497-CUSA01490_00-STONE', '巫師3：狂獵 石之心 (中英韓文版)', 'ADD_ON_PACK', 'NT$300', 'NT$300', ['PS4']),
+  ]);
+  assert.equal(parsePsSearch(answer).length, 3);
+  assert.equal(parsePsSearch({ errors: [{}] }), null);
+  const game = { id: 'g5', name: '巫師三', query: '巫師3', keywords: '巫師3, 巫師三, witcher 3', exclude: '', platforms: ['PS5', 'PS4'], max: 450 };
+  const calls = [];
+  const rows = await scanPsStore(game, async (url, kind, t, headers) => { calls.push([url, headers]); return answer; });
+  assert.match(calls[0][0], /^https:\/\/web\.np\.playstation\.com\/api\/graphql\/v1\/op\?operationName=getSearchResults/);
+  assert.equal(calls[0][1]['x-psn-store-locale-override'], 'zh-Hant-TW');
+  assert.match(decodeURIComponent(psSearchUrl('巫師3')), /"countryCode":"TW","languageCode":"ch"/);
+  assert.deepEqual(rows.map((r) => [r.price, r.platform, r.shop, r.digital]), [[745, 'PS5', '-50% 原價 NT$1,490', true]]);
+  assert.match(rows[0].url, /^https:\/\/store\.playstation\.com\/zh-hant-tw\/product\//);
 });
 
-test('PlayStation Store: falls back to the product tiles', async () => {
-  const { parsePsStore } = await import('../lib/scan.js');
-  const html = `<ul><li><a href="/zh-hant-tw/product/HP0001-CUSA1_00-GAME"><span data-qa="search#productTile0#product-name">巫師 3：狂獵 完整版</span><span>PS5</span><span data-qa="search#productTile0#price#display-price">NT$330</span><s data-qa="search#productTile0#price#price-strikethrough">NT$1,100</s></a></li>
-  <li><a href="/zh-hant-tw/product/HP0001-CUSA1_00-DLC"><span data-qa="search#productTile1#product-name">石之心</span><span data-qa="search#productTile1#product-type">追加內容</span><span data-qa="search#productTile1#price#display-price">NT$300</span></a></li></ul>`;
-  const rows = parsePsStore(html);
-  assert.deepEqual(rows.map((r) => [r.title, r.price, r.base, r.type]), [['巫師 3：狂獵 完整版', 330, 1100, ''], ['石之心', 300, null, '追加內容']]);
-});
-
-test('PlayStation Store: falls back to the English name when the Chinese title finds nothing', async () => {
+test('PlayStation Store: tries the English name when the Chinese title finds nothing', async () => {
   const { scanPsStore, psQueries } = await import('../lib/scan.js');
   const game = { id: 'g9', name: '諸神黃昏', query: '諸神黃昏', keywords: '', exclude: '', platforms: ['PS5'], max: 1100 };
   assert.deepEqual(psQueries(game), ['戰神 諸神黃昏', 'ragnarok']);
-  const tiles = `<a href="/zh-hant-tw/product/EP9000-PPSA08338_00-GOWRAGNAROK00000"><span data-qa="search#productTile0#product-name">《God of War Ragnarök》 (簡體中文, 韓文, 英文, 繁體中文)</span><span>PS5</span><span data-qa="search#productTile0#price#display-price">NT$835</span><s data-qa="search#productTile0#price#price-strikethrough">NT$1,990</s></a>`;
   const asked = [];
-  const rows = await scanPsStore(game, async (url) => { asked.push(decodeURIComponent(url.split('/search/')[1])); return asked.length === 1 ? '<title>PlayStation Store</title>' : tiles; });
+  const rows = await scanPsStore(game, async (url) => {
+    asked.push(JSON.parse(new URL(url).searchParams.get('variables')).searchTerm);
+    return asked.length === 1
+      ? psAnswer([psItem('x1', '神獄塔 斷罪瑪麗 Finale (韓文, 繁體中文)', 'FULL_GAME', 'NT$1,590', 'NT$1,590', ['PS4'])])
+      : psAnswer([psItem('EP9000-PPSA08338_00-GOWR', '《God of War Ragnarök》 (簡體中文, 韓文, 英文, 繁體中文)', 'FULL_GAME', 'NT$835', 'NT$1,990', ['PS4', 'PS5'])]);
+  });
   assert.deepEqual(asked, ['戰神 諸神黃昏', 'ragnarok']);
   assert.deepEqual(rows.map((r) => [r.price, r.platform, r.shop]), [[835, 'PS5', '原價 NT$1,990']]);
+});
+
+test('PlayStation Store: an answer that is not a search result is reported as a failure', async () => {
+  const { scanPsStore } = await import('../lib/scan.js');
+  const game = { id: 'g9', name: '赤血沙漠', query: '赤血沙漠', keywords: '赤血沙漠, crimson desert', exclude: '', platforms: ['PS5'], max: 1200 };
+  await assert.rejects(scanPsStore(game, async () => ({ errors: [{ message: 'PersistedQueryNotFound' }] })), /no usable answer/);
 });
