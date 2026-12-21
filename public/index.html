@@ -228,7 +228,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
     <div id="edMsg"></div>
     <div id="edList"></div>
     <div class="acts"><button class="btn" type="button" id="addBtn">新增遊戲</button></div>
-    <p class="help">每款遊戲的每個平台都會在露天、Yahoo 拍賣和飛比各搜一次，PS 遊戲也會查 PS 官方商店的數位版價格（只算遊戲本體，不含追加內容）。標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會略過；沒寫的都算。單賣的特典、DLC、周邊配件、數位版、一次賣好幾款的，以及沒設最低價時低於上限兩成的價格，也都會略過。高出上限 20% 以內的列為「差一點」。</p>
+    <p class="help">每款遊戲的每個平台都會在露天、Yahoo 拍賣和飛比各搜一次，PS 遊戲也會查 PS 官方商店的數位版價格（只算遊戲本體，不含追加內容）。標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會略過；沒寫的都算。露天、Yahoo 和飛比只算實體光碟：認證版、隨身版、帳號、序號、數位版都會略過。單賣的特典、DLC、周邊配件、一次賣好幾款的，以及沒設最低價時低於上限兩成的價格，也都會略過。高出上限 20% 以內的列為「差一點」。</p>
   </section>
 </main>
 
@@ -268,6 +268,7 @@ let state = { games: [], results: null, storage: true, sheet: null, history: nul
 let draft = null, editing = null, plat = 'all';
 let scan = null; // { runAt, waiting:Set, busy:Set, done:Set, total }
 let pruned = 0; // 露天 listings removed because they ended after the last scan
+let filteredOut = 0; // saved listings removed by a newer filter
 
 const store = { get: () => { try { return localStorage.getItem('gpt-pw') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gpt-pw', v); } catch {} } };
 
@@ -405,7 +406,7 @@ function renderResults() {
   const st = res?.status;
   const ran = Object.values(res?.games || {}).filter((r) => r.scannedAt === res?.runAt).length;
   $('status').innerHTML = st ? `<summary>最近一次更新${ran ? ` ${ran} 款` : ''} · 花了 ${Math.round((res.durationMs || 0) / 1000)} 秒 · 來源狀態</summary>` +
-    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + (pruned ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + historyLine(res) : '';
+    Object.entries(st).map(([k, v]) => `<p>${esc(SRC[k] || k)}：成功 ${v.ok}，失敗 ${v.failed}${v.errors.length ? '<br>' + v.errors.map(esc).join('<br>') : ''}</p>`).join('') + (pruned > 0 ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + (filteredOut ? `<p>依新的篩選規則移除 ${filteredOut} 筆</p>` : '') + historyLine(res) : '';
 }
 
 function historyLine(res) {
@@ -462,9 +463,10 @@ async function pruneEnded() {
     const j = await api('/api/alive', { method: 'POST', body: '{}' });
     const gone = new Set((j.gone || []).map(String));
     if (!gone.size || scan) return;
-    const keep = (m) => !(m.source === 'ruten' && gone.has(String(m.id)));
+    const keep = (m) => !(m.source === 'ruten' && gone.has(String(m.id))) && !gone.has(m.source + ':' + m.id);
     for (const r of Object.values(state.results.games)) { r.matches = (r.matches || []).filter(keep); r.close = (r.close || []).filter(keep); }
-    pruned = gone.size;
+    pruned = gone.size - (j.filtered || 0);
+    filteredOut = j.filtered || 0;
     renderResults();
   } catch {}
 }

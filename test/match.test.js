@@ -133,3 +133,11 @@ test('folders and other merchandise are skipped, the disc itself still counts', 
   }
   assert.equal(matchTitle('【東京電玩】PS5 真三國無雙 起源 中文版 中古遊戲 二手片', g, 'PS5').ok, true);
 });
+
+test('account-share and portable-copy listings (認證版, 隨身版 and the like) are skipped', () => {
+  const g = { name: '巫師3', query: '巫師3', keywords: '', exclude: '', platforms: ['PS5'], min: null, max: 500, chinese: true, condition: 'used' };
+  for (const t of ['PS5 巫師3 中文 認證版', 'PS5 巫師3 隨身版 中文', 'PS4/PS5 巫師3 中文 认证 離線版', 'PS5 巫師3 中文 共享 帳號版', 'PS5 巫師3 中文 港服 PSN 數字版', 'PS5 巫師3 中文 認証版', 'PS5 巫師3 中文 電子序號 寄信', 'PS5 巫師3 中文 兌換券']) {
+    assert.equal(matchTitle(t, g, 'PS5').ok, false, t);
+  }
+  assert.equal(matchTitle('PS5 巫師3 狂獵 完整版 中文版 二手', g, 'PS5').ok, true);
+});
