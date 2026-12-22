@@ -93,3 +93,14 @@ test('a Shopee price far under the cap is dropped, since its page cannot be chec
   assert.equal(feebeeSuspect({ source: 'feebee', price: 162, shop: 'iOPEN Mall - x' }, g), false);
   assert.equal(feebeeSuspect({ source: 'feebee', price: 162, shop: '蝦皮購物 - x' }, { ...g, min: 100 }), false);
 });
+
+test('the Edit page can set a min and a max for a sheet game', async () => {
+  const { gamesFromRows } = await import('../lib/sheet.js');
+  const { cleanTweaks } = await import('../lib/games.js');
+  const rows = [{ title: '赤血沙漠', price: 1100, consoles: [] }];
+  const plain = gamesFromRows(rows, {})[0];
+  assert.deepEqual([plain.min, plain.max, plain.maxOverride], [null, 1200, null]);
+  const t = cleanTweaks([{ ...plain, min: 500, maxOverride: 1500 }]);
+  const g = gamesFromRows(rows, t)[0];
+  assert.deepEqual([g.min, g.max, g.maxOverride], [500, 1500, 1500]);
+});

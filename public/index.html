@@ -138,9 +138,11 @@ tr.g.waiting{opacity:.55}
 /* signature: where the best price sits against your cap */
 .ruler{display:flex;align-items:center;gap:8px}
 .ruler svg{flex:none;overflow:visible}
-.ruler .track{stroke:var(--line);stroke-width:4;stroke-linecap:round}
+.ruler .track{stroke:var(--line);stroke-width:2;stroke-linecap:round}
 .ruler .fill{stroke:color-mix(in srgb,var(--deal) 35%,transparent);stroke-width:4;stroke-linecap:round}
-.ruler .capmark{stroke:var(--mute);stroke-width:1.5}
+.ruler .capmark{stroke:var(--ink);stroke-width:2}
+.ruler.ref .dot{fill:var(--faint)}
+.ruler.ref .pct{color:var(--faint)}
 .ruler .dot{fill:var(--deal);stroke:var(--panel);stroke-width:2}
 .ruler.near .dot{fill:var(--near)}
 .ruler .pct{font:500 12px var(--num);color:var(--deal);white-space:nowrap}
@@ -180,6 +182,7 @@ tr.g.waiting{opacity:.55}
 .row:hover{background:var(--soft)}
 .row .p{font:600 15px var(--num);font-variant-numeric:tabular-nums;color:var(--deal)}
 .row.close .p{color:var(--near);font-weight:500}
+.row.refrow .p{color:var(--mute);font-weight:500}
 .row .t{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .s{display:block;font-size:12px;color:var(--mute);margin-top:1px}
 .row.sus .s{color:var(--near)}
@@ -352,6 +355,12 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
       <div id="edMsg"></div>
       <div id="edList"></div>
       <div class="acts"><button class="btn" type="button" id="addBtn">新增遊戲</button></div>
+      <form class="edit hidden" id="addForm" style="border:1px solid var(--line);border-radius:var(--r);margin-top:12px">
+        <label>遊戲名稱<input type="text" name="name" required maxlength="80"></label>
+        <label>表格價格（新台幣）<em>搜尋上限會是這個價格 +100</em><input type="number" name="price" inputmode="numeric" min="1" required></label>
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:6px">平台</div><div class="chips"><label><input type="checkbox" name="plat" value="PS5" checked>PS5</label><label><input type="checkbox" name="plat" value="PS4" checked>PS4</label><label><input type="checkbox" name="plat" value="Switch 2">Switch 2</label><label><input type="checkbox" name="plat" value="Switch">Switch</label><label><input type="checkbox" name="plat" value="Xbox">Xbox</label></div></div>
+        <div class="acts"><button class="btn pri" type="submit">加進試算表</button></div>
+      </form>
       <p class="help">每款遊戲的每個平台都會在露天、Yahoo 拍賣和飛比各搜一次，PS 遊戲也會查 PS 官方商店的數位版價格（只算遊戲本體，不含追加內容）。標題寫「全新」，或寫了日文、英文等其他語言版本卻沒寫中文的會略過；沒寫的都算。露天、Yahoo 和飛比只算實體光碟：認證版、隨身版、帳號、序號、數位版都會略過。單賣的特典、DLC、周邊配件、一次賣好幾款的，以及沒設最低價時低於上限兩成的價格，也都會略過。高出上限 20% 以內的列為「差一點」。</p>
     </section>
   </main>
@@ -464,8 +473,9 @@ function view(g) {
   const ord = (a, b) => byPrice(a, b) * lsort;
   const matches = (r.matches || []).filter(inPlat).sort(ord);
   const close = (r.close || []).filter(inPlat).sort(ord);
+  const ref = (r.ref || []).filter(inPlat).sort(ord);
   const low = (list) => list.reduce((m, x) => (m == null || x.price < m ? x.price : m), null);
-  return { matches, close, best: low(matches) ?? undefined, near: low(close) ?? undefined };
+  return { matches, close, ref, best: low(matches) ?? undefined, near: low(close) ?? undefined, refLow: low(ref) ?? undefined };
 }
 
 // Taipei time "2026-12-20 16:48", the same stamp the server writes into the history tab.
@@ -498,14 +508,15 @@ function histHtml(g, best) {
 }
 
 // The ruler: from $0 to 20% over your cap, a tick at the cap, a dot at the best price.
+// The ruler: the line in the middle is your cap; the dot is the lowest price now. Left of the line is cheaper.
 function rulerHtml(g, v) {
-  const price = v.best ?? v.near;
+  const price = v.best ?? v.near ?? v.ref;
   if (!price || !g.max) return '<span class="pf">—</span>';
-  const W = 120, top = g.max * 1.2, x = (p) => Math.max(3, Math.min(W - 3, (p / top) * W));
-  const near = !v.best;
+  const W = 120, C = W / 2, SPAN = 0.6, x = Math.max(5, Math.min(W - 5, C + ((price / g.max - 1) / SPAN) * (C - 5)));
+  const over = price > g.max;
   const pct = Math.round((1 - price / g.max) * 100);
-  const label = near ? `高 ${-pct}%` : pct > 0 ? `低 ${pct}%` : '剛好';
-  return `<span class="ruler${near ? ' near' : ''}"><svg width="${W}" height="14" viewBox="0 0 ${W} 14" aria-hidden="true"><line class="track" x1="2" x2="${W - 2}" y1="7" y2="7"/>${near ? '' : `<line class="fill" x1="${x(price)}" x2="${x(g.max)}" y1="7" y2="7"/>`}<line class="capmark" x1="${x(g.max)}" x2="${x(g.max)}" y1="1" y2="13"/><circle class="dot" cx="${x(price)}" cy="7" r="5"/></svg><span class="pct">${label}</span></span>`;
+  const label = over ? `高 ${-pct}%` : pct > 0 ? `低 ${pct}%` : '剛好';
+  return `<span class="ruler${over ? ' near' : ''}${v.best || v.near ? '' : ' ref'}" title="中間的線是你的上限 ${esc(money(g.max))}，點是目前最低價 ${esc(money(price))}"><svg width="${W}" height="16" viewBox="0 0 ${W} 16" aria-hidden="true"><line class="track" x1="2" x2="${W - 2}" y1="8" y2="8"/><line class="capmark" x1="${C}" x2="${C}" y1="0" y2="16"/><circle class="dot" cx="${x}" cy="8" r="5"/></svg><span class="pct">${label}</span></span>`;
 }
 
 const oneBtn = (g) => `<button class="iconbtn" type="button" data-one="${esc(g.id)}" aria-label="只更新 ${esc(g.name)}" title="只更新這款"${scan ? ' disabled' : ''}>${ico('refresh')}</button>`;
@@ -527,10 +538,11 @@ function detailHtml(g) {
   return `<div class="dh"><div class="grow"><h2>${esc(g.name)} ${badge(g)}</h2><div class="meta">${esc(g.platforms.join(' / '))}${at ? ` · ${esc(short(at))} 更新` : ' · 還沒掃過'}</div></div>${oneBtn(g)}</div>
     <dl class="kv"><div><dt>最低價</dt><dd class="${v.best ? 'deal' : ''}">${v.best ? esc(money(v.best)) : '—'}</dd></div><div><dt>上限</dt><dd>${esc(money(g.max))}</dd></div><div><dt>在價格內</dt><dd>${v.matches.length}<small>筆</small></dd></div></dl>
     ${histHtml(g, v.best)}
-    ${v.matches.length || v.close.length ? `<div class="lsort" role="group" aria-label="商品排序"><button type="button" data-lsort="1" aria-pressed="${lsort === 1}">價格 低→高</button><button type="button" data-lsort="-1" aria-pressed="${lsort === -1}">價格 高→低</button></div>` : ''}
+    ${v.matches.length || v.close.length || v.ref.length ? `<div class="lsort" role="group" aria-label="商品排序"><button type="button" data-lsort="1" aria-pressed="${lsort === 1}">價格 低→高</button><button type="button" data-lsort="-1" aria-pressed="${lsort === -1}">價格 高→低</button></div>` : ''}
     ${v.matches.length ? `<div class="dsec">在價格內</div>${v.matches.map((m) => rowHtml(m, '')).join('')}` : ''}
     ${v.close.length ? `<div class="dsec near">差一點（高出上限 20% 內）</div>${v.close.map((m) => rowHtml(m, 'close')).join('')}` : ''}
-    ${!v.matches.length && !v.close.length ? '<div class="dhint">這次沒有找到在範圍內的商品。</div>' : ''}
+    ${v.ref.length ? `<div class="dsec">參考：高於上限的價格（上限的 2 倍內，最便宜 5 筆）</div>${v.ref.map((m) => rowHtml(m, 'refrow')).join('')}` : ''}
+    ${!v.matches.length && !v.close.length && !v.ref.length ? '<div class="dhint">這次沒有找到這款的商品。</div>' : ''}
     <div class="links">${ps ? `<a href="${esc(psStore(g))}" target="_blank" rel="noopener">${ico('search')}PS 官方商店</a>` : ''}<a href="${esc(shopee(g))}" target="_blank" rel="noopener">${ico('search')}在蝦皮搜尋</a><a href="${esc(carousell(g))}" target="_blank" rel="noopener">${ico('search')}在旋轉拍賣搜尋</a></div>`;
 }
 
@@ -557,7 +569,7 @@ function renderResults() {
   let shown = tab === 'hits' ? hits : [...hits, ...rest];
   if (sort.key !== 'sheet') {
     const at = (g) => Date.parse(state.results?.games?.[g.id]?.scannedAt || '') || 0;
-    const price = (v) => v.best ?? v.near;
+    const price = (v) => v.best ?? v.near ?? v.refLow;
     const val = { best: price, pct: (v) => (price(v) ? 1 - price(v) / v.g.max : null), n: (v) => v.matches.length, at: (v) => at(v.g) || null, name: (v) => v.g.name, cap: (v) => v.g.max }[sort.key];
     shown = [...shown].sort((a, b) => {
       const x = val(a), y = val(b);
@@ -571,15 +583,15 @@ function renderResults() {
   if (selected && !shown.some((v) => v.g.id === selected)) selected = null;
   if (!selected && wide() && shown.length) selected = shown[0].g.id;
 
-  $('list').innerHTML = shown.map(({ g, matches, close, best, near }) => {
+  $('list').innerHTML = shown.map(({ g, matches, close, ref, best, near, refLow }) => {
     const at = state.results?.games?.[g.id]?.scannedAt;
     const sel = g.id === selected;
-    const bestCell = best ? `<span class="best deal">${esc(money(best))}</span>` : near ? `<span class="best near" title="差一點">${esc(money(near))}</span>` : '<span class="best none">—</span>';
+    const bestCell = best ? `<span class="best deal">${esc(money(best))}</span>` : near ? `<span class="best near" title="差一點">${esc(money(near))}</span>` : refLow ? `<span class="best none" title="參考價，高於上限">${esc(money(refLow))}</span>` : '<span class="best none">—</span>';
     return `<tr class="g${sel ? ' sel' : ''}${scan?.waiting.has(g.id) ? ' waiting' : ''}" data-g="${esc(g.id)}" tabindex="0" aria-expanded="${sel}">
       <td class="c-name"><div class="nm">${esc(g.name)}${badge(g)}</div><div class="pf">${esc(g.platforms.join(' / '))}</div></td>
       <td class="c-best r">${bestCell}</td>
       <td class="c-cap r"><span class="cap">${esc(money(g.max))}</span></td>
-      <td class="c-ruler">${rulerHtml(g, { best, near })}</td>
+      <td class="c-ruler">${rulerHtml(g, { best, near, ref: refLow })}</td>
       <td class="c-n r"><span class="ct2">${matches.length}${close.length ? ` <small>+${close.length}</small>` : ''}</span></td>
       <td class="c-at"><span class="at">${at ? esc(short(at)) : '—'}</span></td>
       <td class="c-meta">上限 ${esc(money(g.max))} · ${matches.length} 筆${close.length ? ` · 差一點 ${close.length}` : ''}${at ? ` · ${esc(short(at))}` : ''}</td>
@@ -824,19 +836,22 @@ const blank = () => ({ id: '', name: '', query: '', keywords: '', exclude: '', p
 function renderEditor() {
   $('edList').innerHTML = draft.map((g, i) => editing === i ? formHtml(g, i) : `
     <div class="ed-row"><div class="grow ${g.enabled === false ? 'off' : ''}"><b>${esc(g.name || '(未命名)')}</b>
-      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? '（表格 $' + esc(g.sheetPrice) + ' +100）' : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停' : ''}</small></div>
+      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? (g.maxOverride ? '（自訂上限）' : '（表格 $' + esc(g.sheetPrice) + ' +100）') : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停' : ''}</small></div>
       <button class="btn" type="button" data-edit="${i}">編輯</button></div>`).join('');
   if (editing !== null) document.querySelector('form.edit input')?.focus();
 }
 
 function formHtml(g, i) {
   return `<form class="edit" data-i="${i}">
-    ${g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="cap" style="font-size:13px;color:var(--mute)">名稱和價格在 Google 試算表修改 · 上限 $${esc(g.max)}（表格 $${esc(g.sheetPrice)} +100）</div></div>` : `<label>遊戲名稱<input type="text" name="name" value="${esc(g.name)}" required></label>`}
+    ${g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="cap" style="font-size:13px;color:var(--mute)">名稱和表格價格在 Google 試算表修改；搜尋的價格範圍可以在下面調整</div></div>` : `<label>遊戲名稱<input type="text" name="name" value="${esc(g.name)}" required></label>`}
     <label>搜尋文字 <em>在網站搜尋時輸入的字，例如「諸神黃昏」</em><input type="text" name="query" value="${esc(g.query)}"></label>
     <label>標題必須含 <em>逗號分隔代表「或」；同一組內空格代表「都要」</em><input type="text" name="keywords" value="${esc(g.keywords)}"></label>
     <label>排除字詞 <em>標題有這些字就不算，用逗號分隔</em><input type="text" name="exclude" value="${esc(g.exclude)}"></label>
     <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">平台</div><div class="chips">${PLATS.map((p) => `<label><input type="checkbox" name="plat" value="${esc(p)}" ${g.platforms.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('')}</div></div>
-    ${g.fromSheet ? '' : `<div class="two">
+    ${g.fromSheet ? `<div class="two">
+      <label>最低價（新台幣）<em>沒填就自動略過低於上限兩成的價格</em><input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
+      <label>最高價（新台幣）<em>沒填就用表格價格 +100（$${esc(g.sheetPrice + 100)}）</em><input type="number" name="maxo" inputmode="numeric" min="1" value="${esc(g.maxOverride ?? '')}" placeholder="${esc(g.sheetPrice + 100)}"></label>
+    </div>` : `<div class="two">
       <label>最低價（新台幣）<input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
       <label>最高價（新台幣）<input type="number" name="max" inputmode="numeric" min="1" value="${esc(g.max ?? '')}" required></label>
     </div>`}
@@ -866,7 +881,9 @@ $('edList').addEventListener('submit', (e) => {
   if (!plats.length) { $('edMsg').innerHTML = '<div class="note err">至少選一個平台</div>'; return; }
   const g0 = draft[i];
   draft[i] = { ...g0, name: g0.fromSheet ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
-    platforms: plats, min: g0.fromSheet ? null : d.get('min') ? +d.get('min') : null, max: g0.fromSheet ? g0.max : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
+    platforms: plats, min: d.get('min') ? +d.get('min') : null,
+    maxOverride: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : null) : g0.maxOverride,
+    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : g0.sheetPrice + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
   editing = null; $('edMsg').innerHTML = '<div class="note">記得按「儲存」</div>'; renderEditor();
 });
 
@@ -875,13 +892,32 @@ $('editBtn').addEventListener('click', () => {
   draft = JSON.parse(JSON.stringify(state.games)); editing = null;
   $('results').classList.add('hidden'); $('editor').classList.remove('hidden');
   const link = sheetLink(state.sheet?.url);
-  $('addBtn').classList.toggle('hidden', !!state.sheet);
+  $('addBtn').classList.remove('hidden');
   $('edMsg').innerHTML = state.sheet ? `<div class="note">遊戲清單和價格來自你的 Google 試算表，新增、刪除、改價格請到試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表</a>）` : ''}。這裡只調整每款怎麼搜尋。</div>` : '';
   renderEditor();
   setGear(true);
   reveal($('editor'));
 });
-$('addBtn').addEventListener('click', () => { draft.push(blank()); editing = draft.length - 1; renderEditor(); });
+$('addBtn').addEventListener('click', () => {
+  if (!state.sheet) { draft.push(blank()); editing = draft.length - 1; renderEditor(); return; }
+  $('addForm').classList.toggle('hidden');
+  if (!$('addForm').classList.contains('hidden')) $('addForm').querySelector('input').focus();
+});
+// With a sheet, a new game is written into the sheet itself, then the list reloads from it.
+$('addForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = new FormData(e.target), btn = e.target.querySelector('[type=submit]');
+  btn.disabled = true; btn.textContent = '寫入試算表中…';
+  try {
+    const j = await api('/api/games', { method: 'POST', body: JSON.stringify({ add: { name: d.get('name'), price: d.get('price'), platforms: d.getAll('plat') } }) });
+    state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
+    draft = JSON.parse(JSON.stringify(state.games)); editing = null; renderEditor();
+    e.target.reset(); e.target.classList.add('hidden');
+    $('edMsg').innerHTML = `<div class="note">已加進試算表${j.added ? '，下次掃描就會搜尋它' : '；試算表可能要幾分鐘才會出現在這裡'}。</div>`;
+  } catch (err) {
+    $('edMsg').innerHTML = `<div class="note err">沒有加進去：${esc(err.message)}</div>`;
+  } finally { btn.disabled = false; btn.textContent = '加進試算表'; }
+});
 $('doneBtn').addEventListener('click', showMain);
 $('saveBtn').addEventListener('click', async () => {
   if (editing !== null) { $('edMsg').innerHTML = '<div class="note err">先按「完成」關閉編輯中的遊戲</div>'; return; }

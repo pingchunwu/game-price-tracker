@@ -40,7 +40,7 @@ test('runScan finds in-range and close listings, filters junk, sorts by price', 
   assert.deepEqual(r.status, { ruten: { ok: 1, failed: 0, errors: [] }, yahoo: { ok: 1, failed: 0, errors: [] } });
   // the Yahoo search carries the price limits so the site filters for us
   const y = new URL(log.find((u) => u.includes('/search/auction/')));
-  assert.equal(y.searchParams.get('maxp'), '840');
+  assert.equal(y.searchParams.get('maxp'), '1400'); // up to twice the max, for reference prices
   assert.equal(y.searchParams.get('p'), '諸神黃昏 PS5');
   // one plain Ruten search; used copies are picked by the title check, so listings that never write 二手 still show
   const rq = log.filter((u) => u.includes('/core/prod')).map((u) => new URL(u).searchParams.get('q'));
@@ -79,7 +79,7 @@ test('feebee adds Shopee listings, skips out of stock, 露天 copies and junk', 
   assert.deepEqual(fb.map((m) => [m.price, m.shop]), [[680, '蝦皮購物精選 - 哈比星球'], [700, 'iOPEN Mall - e04g8']]);
   assert.deepEqual(r.status.feebee, { ok: 1, failed: 0, errors: [] });
   const u = log.find((x) => x.includes('feebee.com.tw'));
-  assert.equal(u, 'https://feebee.com.tw/s/' + encodeURIComponent('諸神黃昏 PS5') + '/?sort=p&pl=1&ph=840');
+  assert.equal(u, 'https://feebee.com.tw/s/' + encodeURIComponent('諸神黃昏 PS5') + '/?sort=p&pl=1&ph=1400');
 });
 
 test('a blocked feebee page is reported as failed', async () => {
