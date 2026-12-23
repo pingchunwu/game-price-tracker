@@ -140,7 +140,8 @@ tr.g.waiting{opacity:.55}
 .ruler svg{flex:none;overflow:visible}
 .ruler .track{stroke:var(--line);stroke-width:2;stroke-linecap:round}
 .ruler .fill{stroke:color-mix(in srgb,var(--deal) 35%,transparent);stroke-width:4;stroke-linecap:round}
-.ruler .capmark{stroke:var(--ink);stroke-width:2}
+.ruler .capmark{stroke:var(--ink);stroke-width:3}
+.ruler .half{stroke:var(--line);stroke-width:1.5}
 .ruler.ref .dot{fill:var(--faint)}
 .ruler.ref .pct{color:var(--faint)}
 .ruler .dot{fill:var(--deal);stroke:var(--panel);stroke-width:2}
@@ -275,8 +276,9 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 @media(max-width:759px){
   table.games thead{display:none}
   table.games,table.games tbody{display:block}
-  tr.g{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;grid-template-areas:"name best act" "ruler ruler ruler" "meta meta meta";padding:12px 14px;border-bottom:1px solid var(--line);gap:4px 10px}
+  tr.g{display:grid;grid-template-columns:28px minmax(0,1fr) auto 36px;grid-template-areas:"chk name best act" ". ruler ruler ruler" ". meta meta meta";padding:12px 14px;border-bottom:1px solid var(--line);gap:4px 10px}
   tr.g td{padding:0;border:0}
+  tr.g .c-chk{grid-area:chk;align-self:start;padding-top:2px}
   tr.g .c-name{grid-area:name}
   tr.g .c-best{grid-area:best;text-align:right}
   tr.g .c-act{grid-area:act}
@@ -289,6 +291,8 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   .row{padding:9px 14px;grid-template-columns:68px minmax(0,1fr) 16px}
 }
 .c-meta{display:none}
+.c-chk{width:36px}
+.c-chk input{width:18px;height:18px;accent-color:var(--accent,#3b82f6);cursor:pointer}
 #editBtn[aria-pressed=true]{background:var(--rail-hi)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -374,6 +378,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
     <div class="pk-tools">
       <button class="chip" type="button" data-pick="all">全選</button>
       <button class="chip" type="button" data-pick="hits">有好價的</button>
+      <button class="chip" type="button" data-pick="nodata">尚未有資料的</button>
       <button class="chip" type="button" data-pick="none">全不選</button>
     </div>
     <div class="pk-list" id="pickList"></div>
@@ -402,7 +407,7 @@ const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent
 const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
 let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false };
 let draft = null, editing = null, plat = 'all';
-let tab = 'hits', q = '', selected = null; // table view: which tab, name filter, open game
+let tab = 'hits', q = '', selected = null, checked = new Set(); // table view: which tab, name filter, open game
 // Sorting, remembered between visits. 'sheet' keeps your Google Sheet's order.
 const SORTS = { sheet: '表格順序', best: '最低價', pct: '低於上限', n: '筆數', at: '更新時間', name: '名稱', cap: '上限' };
 const loadPref = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -507,7 +512,6 @@ function histHtml(g, best) {
   return `<div class="hist">${line}${chart}</div>`;
 }
 
-// The ruler: from $0 to 20% over your cap, a tick at the cap, a dot at the best price.
 // The ruler: the line in the middle is your cap; the dot is the lowest price now. Left of the line is cheaper.
 function rulerHtml(g, v) {
   const price = v.best ?? v.near ?? v.ref;
@@ -516,7 +520,7 @@ function rulerHtml(g, v) {
   const over = price > g.max;
   const pct = Math.round((1 - price / g.max) * 100);
   const label = over ? `高 ${-pct}%` : pct > 0 ? `低 ${pct}%` : '剛好';
-  return `<span class="ruler${over ? ' near' : ''}${v.best || v.near ? '' : ' ref'}" title="中間的線是你的上限 ${esc(money(g.max))}，點是目前最低價 ${esc(money(price))}"><svg width="${W}" height="16" viewBox="0 0 ${W} 16" aria-hidden="true"><line class="track" x1="2" x2="${W - 2}" y1="8" y2="8"/><line class="capmark" x1="${C}" x2="${C}" y1="0" y2="16"/><circle class="dot" cx="${x}" cy="8" r="5"/></svg><span class="pct">${label}</span></span>`;
+  return `<span class="ruler${over ? ' near' : ''}${v.best || v.near ? '' : ' ref'}" title="中間的線是你的上限 ${esc(money(g.max))}，點是目前最低價 ${esc(money(price))}"><svg width="${W}" height="16" viewBox="0 0 ${W} 16" aria-hidden="true"><line class="capmark" x1="${C}" x2="${C}" y1="0" y2="16"/><line class="half" x1="${C - (C - 5) / 2}" x2="${C - (C - 5) / 2}" y1="6" y2="10"/><line class="half" x1="${C + (C - 5) / 2}" x2="${C + (C - 5) / 2}" y1="6" y2="10"/><circle class="dot" cx="${x}" cy="8" r="5"/></svg><span class="pct">${label}</span></span>`;
 }
 
 const oneBtn = (g) => `<button class="iconbtn" type="button" data-one="${esc(g.id)}" aria-label="只更新 ${esc(g.name)}" title="只更新這款"${scan ? ' disabled' : ''}>${ico('refresh')}</button>`;
@@ -578,7 +582,8 @@ function renderResults() {
     });
   }
   const th = (key, label, cls = '') => `<th class="${cls}" aria-sort="${sort.key === key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth" data-sort="${key}">${label}<span class="arrow" aria-hidden="true">${sort.key === key ? (sort.dir > 0 ? '↑' : '↓') : ''}</span></button></th>`;
-  $('thead').innerHTML = `<tr>${th('name', '遊戲')}${th('best', '最低價', 'r')}${th('cap', '上限', 'r')}${th('pct', '價格位置')}${th('n', '筆數', 'r')}${th('at', '更新')}<th><button type="button" class="sorth" data-sort="sheet" title="回到表格順序">${sort.key === 'sheet' ? '' : '重設'}</button></th></tr>`;
+  const allOn = shown.length && shown.every((v) => checked.has(v.g.id));
+  $('thead').innerHTML = `<tr><th class="c-chk"><input type="checkbox" id="chkAll" aria-label="全選這頁的遊戲"${allOn ? ' checked' : ''}></th>${th('name', '遊戲')}${th('best', '最低價', 'r')}${th('cap', '上限', 'r')}${th('pct', '價格位置')}${th('n', '筆數', 'r')}${th('at', '更新')}<th><button type="button" class="sorth" data-sort="sheet" title="回到表格順序">${sort.key === 'sheet' ? '' : '重設'}</button></th></tr>`;
   $('sortSel').innerHTML = Object.entries(SORTS).flatMap(([k, l]) => k === 'sheet' ? [[k, 1, l]] : [[k, defDir(k), l + (defDir(k) > 0 ? ' ↑' : ' ↓')], [k, -defDir(k), l + (defDir(k) > 0 ? ' ↓' : ' ↑')]]).map(([k, d, l]) => `<option value="${k}:${d}"${sort.key === k && (k === 'sheet' || sort.dir === d) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   if (selected && !shown.some((v) => v.g.id === selected)) selected = null;
   if (!selected && wide() && shown.length) selected = shown[0].g.id;
@@ -588,6 +593,7 @@ function renderResults() {
     const sel = g.id === selected;
     const bestCell = best ? `<span class="best deal">${esc(money(best))}</span>` : near ? `<span class="best near" title="差一點">${esc(money(near))}</span>` : refLow ? `<span class="best none" title="參考價，高於上限">${esc(money(refLow))}</span>` : '<span class="best none">—</span>';
     return `<tr class="g${sel ? ' sel' : ''}${scan?.waiting.has(g.id) ? ' waiting' : ''}" data-g="${esc(g.id)}" tabindex="0" aria-expanded="${sel}">
+      <td class="c-chk"><input type="checkbox" data-chk="${esc(g.id)}" aria-label="選 ${esc(g.name)}"${checked.has(g.id) ? ' checked' : ''}></td>
       <td class="c-name"><div class="nm">${esc(g.name)}${badge(g)}</div><div class="pf">${esc(g.platforms.join(' / '))}</div></td>
       <td class="c-best r">${bestCell}</td>
       <td class="c-cap r"><span class="cap">${esc(money(g.max))}</span></td>
@@ -596,8 +602,8 @@ function renderResults() {
       <td class="c-at"><span class="at">${at ? esc(short(at)) : '—'}</span></td>
       <td class="c-meta">上限 ${esc(money(g.max))} · ${matches.length} 筆${close.length ? ` · 差一點 ${close.length}` : ''}${at ? ` · ${esc(short(at))}` : ''}</td>
       <td class="c-act r">${oneBtn(g)}</td>
-    </tr>${sel && !wide() ? `<tr class="drow"><td colspan="8"><div class="detail view-in">${detailHtml(g)}</div></td></tr>` : ''}`;
-  }).join('') || `<tr><td colspan="8" class="empty">${res ? (needle ? '沒有符合的遊戲。' : '目前沒有在你價格內的遊戲，切到「全部」看每一款。') : '按右上角「掃描」，大約 1 到 4 分鐘會有結果。'}</td></tr>`;
+    </tr>${sel && !wide() ? `<tr class="drow"><td colspan="9"><div class="detail view-in">${detailHtml(g)}</div></td></tr>` : ''}`;
+  }).join('') || `<tr><td colspan="9" class="empty">${res ? (needle ? '沒有符合的遊戲。' : '目前沒有在你價格內的遊戲，切到「全部」看每一款。') : '按右上角「掃描」，大約 1 到 4 分鐘會有結果。'}</td></tr>`;
 
   const selG = selected && on.find((g) => g.id === selected);
   const split = wide() && !!res;
@@ -615,8 +621,9 @@ function renderResults() {
 
 function historyLine(res) {
   const h = res?.history;
-  if (h?.ok) return `<p>價格歷史：寫入試算表 ${h.rows} 筆</p>`;
-  if (h?.error) return `<p>價格歷史：沒有寫進試算表（${esc(h.error)}）</p>`;
+  const when = res?.scannedAt ? `（${esc(short(res.scannedAt))} 那次掃描）` : '';
+  if (h?.ok) return `<p>價格歷史：寫入試算表 ${h.rows} 筆${when}</p>`;
+  if (h?.error) return `<p>價格歷史：沒有寫進試算表${when}：${esc(h.error)}</p>`;
   return state.historyOn ? '' : '<p>價格歷史：還沒設定</p>';
 }
 
@@ -655,7 +662,7 @@ function pickRow(tr) {
   renderResults();
 }
 $('list').addEventListener('click', (e) => {
-  if (e.target.closest('button, a')) return;
+  if (e.target.closest('button, a, input')) return;
   const tr = e.target.closest('tr.g');
   if (tr) pickRow(tr);
 });
@@ -777,7 +784,7 @@ async function startScan(ids) {
   }
   try { const j = await api('/api/state'); state.history = j.history || state.history; state.historyOn = !!j.historyOn; } catch {}
   scan = null;
-  b.disabled = false; label.textContent = '掃描';
+  b.disabled = false; label.textContent = checked.size ? `更新選取的 ${checked.size} 款` : '掃描';
   setProgress(); renderResults();
 }
 
@@ -790,13 +797,19 @@ function pickCount() {
   $('pickHint').textContent = n ? `大約 ${sec < 60 ? sec + ' 秒' : Math.round(sec / 60) + ' 分鐘'}，更新好的會先顯示。` : '至少選一款遊戲。';
   $('pickGo').disabled = !n;
 }
+// A game has data when at least one listing (in range, close or reference) has a link to open.
+function hasLink(g) {
+  const v = view(g);
+  return [...(v.matches || []), ...(v.close || []), ...(v.ref || [])].some((m) => m && m.url);
+}
 function openPicker() {
   if (scan) return;
   const games = scannable();
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); } catch {}
   const known = Array.isArray(saved) ? saved.filter((id) => games.some((g) => g.id === id)) : [];
-  const on = new Set(known.length ? known : games.map((g) => g.id));
+  const ticked = games.filter((g) => checked.has(g.id)).map((g) => g.id);
+  const on = new Set(ticked.length ? ticked : known.length ? known : games.map((g) => g.id));
   $('pickList').innerHTML = games.map((g) => {
     const v = view(g), at = state.results?.games?.[g.id]?.scannedAt;
     const info = [v.best ? `最低 ${money(v.best)}` : '目前沒有好價', at ? `${short(at)} 更新` : '還沒掃過'].join(' · ');
@@ -813,7 +826,8 @@ $('pick').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pick]');
   if (!b) return;
   const hits = new Set(scannable().filter((g) => view(g).matches.length).map((g) => g.id));
-  $('pickList').querySelectorAll('input').forEach((c) => { c.checked = b.dataset.pick === 'all' || (b.dataset.pick === 'hits' && hits.has(c.value)); });
+  const nodata = new Set(scannable().filter((g) => !hasLink(g)).map((g) => g.id));
+  $('pickList').querySelectorAll('input').forEach((c) => { const k = b.dataset.pick; c.checked = k === 'all' || (k === 'hits' && hits.has(c.value)) || (k === 'nodata' && nodata.has(c.value)); });
   pickCount();
 });
 $('pickForm').addEventListener('submit', (e) => {
@@ -822,8 +836,22 @@ $('pickForm').addEventListener('submit', (e) => {
   if (!ids.length) return;
   try { localStorage.setItem(PICK_KEY, JSON.stringify(ids)); } catch {}
   $('pick').close();
+  checked.clear();
   startScan(ids);
 });
+document.addEventListener('change', (e) => {
+  const c = e.target.closest('[data-chk]');
+  if (c) { c.checked ? checked.add(c.dataset.chk) : checked.delete(c.dataset.chk); return markScan(); }
+  if (e.target.id === 'chkAll') {
+    document.querySelectorAll('[data-chk]').forEach((x) => { x.checked = e.target.checked; e.target.checked ? checked.add(x.dataset.chk) : checked.delete(x.dataset.chk); });
+    markScan();
+  }
+});
+function markScan() {
+  if (scan) return;
+  const label = $('scanBtn').querySelector('span');
+  label.textContent = checked.size ? `更新選取的 ${checked.size} 款` : '掃描';
+}
 // The small refresh button on a game updates just that game.
 ['list', 'quiet'].forEach((id) => $(id).addEventListener('click', (e) => {
   const b = e.target.closest('[data-one]');
