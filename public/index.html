@@ -519,9 +519,9 @@ function rulerHtml(g, v) {
   const price = v.best ?? v.near ?? v.ref;
   if (!price || !g.max) return '<span class="pf">—</span>';
   // A grey track from 60% under to 60% over your cap. The white line in the middle is your cap (the price you expect);
-  // the dot sits on the track at the lowest price found, so left of the line means cheaper.
+  // the dot sits on the track at the lowest price found, so right of the line means cheaper.
   const W = 132, C = W / 2, SPAN = 0.6, R = 5;
-  const x = Math.max(R + 1, Math.min(W - R - 1, C + ((price / g.max - 1) / SPAN) * (C - R - 1)));
+  const x = Math.max(R + 1, Math.min(W - R - 1, C - ((price / g.max - 1) / SPAN) * (C - R - 1))); // cheaper goes right
   const over = price > g.max;
   const pct = Math.round((1 - price / g.max) * 100);
   const label = over ? `高 ${-pct}%` : pct > 0 ? `低 ${pct}%` : '剛好';
@@ -545,7 +545,7 @@ function detailHtml(g) {
   const v = view(g);
   const at = state.results?.games?.[g.id]?.scannedAt;
   const ps = g.platforms.some((p) => /^PS[45]$/.test(p));
-  return `<div class="dh"><div class="grow"><h2>${esc(g.name)} ${badge(g)}</h2><div class="meta">${esc(g.platforms.join(' / '))}${at ? ` · ${esc(short(at))} 更新` : ' · 還沒掃過'}</div></div>${oneBtn(g)}</div>
+  return `<div class="dh"><div class="grow"><h2>${esc(g.name)} ${badge(g)}</h2><div class="meta">${esc(g.platforms.join(' / '))}${at ? ` · ${esc(short(at))} 更新` : ' · 還沒掃過'}</div></div><button class="iconbtn" type="button" data-gset="${esc(g.id)}" aria-label="調整 ${esc(g.name)} 的設定" title="調整這款的設定">${ico('gear')}</button>${oneBtn(g)}</div>
     <dl class="kv"><div><dt>最低價</dt><dd class="${v.best ? 'deal' : ''}">${v.best ? esc(money(v.best)) : '—'}</dd></div><div><dt>上限</dt><dd>${esc(money(g.max))}</dd></div><div><dt>在價格內</dt><dd>${v.matches.length}<small>筆</small></dd></div></dl>
     ${histHtml(g, v.best)}
     ${v.matches.length || v.close.length || v.ref.length ? `<div class="lsort" role="group" aria-label="商品排序"><button type="button" data-lsort="1" aria-pressed="${lsort === 1}">價格 低→高</button><button type="button" data-lsort="-1" aria-pressed="${lsort === -1}">價格 高→低</button></div>` : ''}
@@ -921,6 +921,17 @@ $('edList').addEventListener('submit', (e) => {
   editing = null; $('edMsg').innerHTML = '<div class="note">記得按「儲存」</div>'; renderEditor();
 });
 
+// The gear in a game's detail panel opens the settings straight at that game's form.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gset]');
+  if (!b) return;
+  if ($('editor').classList.contains('hidden')) $('editBtn').click();
+  const i = draft.findIndex((g) => g.id === b.dataset.gset);
+  if (i < 0) return;
+  editing = i; renderEditor();
+  const f = $('edList').querySelector('form, .ed-form') || $('edList').children[i];
+  if (f) { f.scrollIntoView({ block: 'start', behavior: 'smooth' }); f.querySelector('input')?.focus({ preventScroll: true }); }
+});
 $('editBtn').addEventListener('click', () => {
   if (!$('editor').classList.contains('hidden')) return showMain(); // second tap closes
   draft = JSON.parse(JSON.stringify(state.games)); editing = null;
