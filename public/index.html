@@ -139,9 +139,11 @@ tr.g.waiting{opacity:.55}
 .ruler{display:flex;align-items:center;gap:8px}
 .ruler svg{flex:none;overflow:visible}
 .ruler .track{stroke:var(--line);stroke-width:2;stroke-linecap:round}
-.ruler .fill{stroke:color-mix(in srgb,var(--deal) 35%,transparent);stroke-width:4;stroke-linecap:round}
-.ruler .capmark{stroke:var(--ink);stroke-width:3}
-.ruler .half{stroke:var(--line);stroke-width:1.5}
+.ruler .gap{stroke:color-mix(in srgb,var(--deal) 45%,transparent);stroke-width:4}
+.ruler.near .gap{stroke:color-mix(in srgb,var(--near) 45%,transparent)}
+.ruler.ref .gap{stroke:var(--line)}
+.ruler .capmark{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.ruler .caplbl{font:500 9px var(--num);fill:var(--mute)}
 .ruler.ref .dot{fill:var(--faint)}
 .ruler.ref .pct{color:var(--faint)}
 .ruler .dot{fill:var(--deal);stroke:var(--panel);stroke-width:2}
@@ -516,11 +518,15 @@ function histHtml(g, best) {
 function rulerHtml(g, v) {
   const price = v.best ?? v.near ?? v.ref;
   if (!price || !g.max) return '<span class="pf">—</span>';
-  const W = 120, C = W / 2, SPAN = 0.6, x = Math.max(5, Math.min(W - 5, C + ((price / g.max - 1) / SPAN) * (C - 5)));
+  // A grey track from 60% under to 60% over your cap. The white line in the middle is your cap (the price you expect);
+  // the dot sits on the track at the lowest price found, so left of the line means cheaper.
+  const W = 132, C = W / 2, SPAN = 0.6, R = 5;
+  const x = Math.max(R + 1, Math.min(W - R - 1, C + ((price / g.max - 1) / SPAN) * (C - R - 1)));
   const over = price > g.max;
   const pct = Math.round((1 - price / g.max) * 100);
   const label = over ? `高 ${-pct}%` : pct > 0 ? `低 ${pct}%` : '剛好';
-  return `<span class="ruler${over ? ' near' : ''}${v.best || v.near ? '' : ' ref'}" title="中間的線是你的上限 ${esc(money(g.max))}，點是目前最低價 ${esc(money(price))}"><svg width="${W}" height="16" viewBox="0 0 ${W} 16" aria-hidden="true"><line class="capmark" x1="${C}" x2="${C}" y1="0" y2="16"/><line class="half" x1="${C - (C - 5) / 2}" x2="${C - (C - 5) / 2}" y1="6" y2="10"/><line class="half" x1="${C + (C - 5) / 2}" x2="${C + (C - 5) / 2}" y1="6" y2="10"/><circle class="dot" cx="${x}" cy="8" r="5"/></svg><span class="pct">${label}</span></span>`;
+  const gap = Math.abs(x - C) > 1 ? `<line class="gap" x1="${Math.min(x, C)}" x2="${Math.max(x, C)}" y1="9" y2="9"/>` : '';
+  return `<span class="ruler${over ? ' near' : ''}${v.best || v.near ? '' : ' ref'}" title="白線是你的上限 ${esc(money(g.max))}，圓點是找到的最低價 ${esc(money(price))}"><svg width="${W}" height="27" viewBox="0 0 ${W} 27" aria-hidden="true"><line class="track" x1="1" x2="${W - 1}" y1="9" y2="9"/>${gap}<line class="capmark" x1="${C}" x2="${C}" y1="1" y2="17"/><circle class="dot" cx="${x}" cy="9" r="${R}"/><text class="caplbl" x="${C}" y="26" text-anchor="middle">上限</text></svg><span class="pct">${label}</span></span>`;
 }
 
 const oneBtn = (g) => `<button class="iconbtn" type="button" data-one="${esc(g.id)}" aria-label="只更新 ${esc(g.name)}" title="只更新這款"${scan ? ' disabled' : ''}>${ico('refresh')}</button>`;
