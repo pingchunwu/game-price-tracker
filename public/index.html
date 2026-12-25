@@ -781,6 +781,7 @@ const scannable = () => state.games.filter((g) => g.enabled !== false && g.max >
 // page does not stop it. Opening the page again picks the progress back up.
 async function startScan(ids) {
   if (scan || !ids.length) return;
+  const startAt = Date.now() - 5000; // allow for a small clock difference with the server
   scan = { runAt: '', waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
   scanUi(true);
   $('meta').textContent = '正在搜尋露天、Yahoo 拍賣、飛比和 PS 官方商店';
@@ -792,7 +793,7 @@ async function startScan(ids) {
     $('msg').innerHTML = `<div class="note err">沒辦法開始更新：${esc(e.message)}</div>`;
     scan = null; scanUi(false); setProgress(); renderResults();
   });
-  setTimeout(followScan, 1500);
+  setTimeout(() => followScan(startAt), 1500);
 }
 function scanUi(on) {
   const b = $('scanBtn'), label = b.querySelector('span');
@@ -806,9 +807,11 @@ function jobToScan(job) {
 }
 const STALE_MS = 320000;
 let following = false, lastBusy = '';
-async function followScan() {
+// since: when this page started a scan, wait (up to 30 s) for that scan's job to show up instead of an older one.
+async function followScan(since) {
   if (following) return;
   following = true;
+  const until = Date.now() + 30000;
   try {
     for (;;) {
       let j;
@@ -816,6 +819,10 @@ async function followScan() {
       const job = j.job;
       if (j.results) state.results = j.results;
       state.history = j.history || state.history; state.historyOn = !!j.historyOn;
+      if (since && (!job || Date.parse(job.startedAt) < since)) {
+        if (Date.now() > until || !scan) { if (scan) $('msg').innerHTML = '<div class="note err">更新沒有開始，請再按一次「掃描」</div>'; break; }
+        await new Promise((r) => setTimeout(r, 1500)); continue;
+      }
       const live = job && !job.finishedAt && Date.now() - Date.parse(job.updatedAt || job.startedAt) < STALE_MS;
       if (!job || (!live && !scan)) break;
       scan = jobToScan(job);
