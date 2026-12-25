@@ -46,3 +46,13 @@ test('state columns carry the lowest price found', () => {
   assert.equal(r['差一點筆數'], 1);
   assert.ok(HEADER.includes('最後更新'));
 });
+
+test('bought games keep that mark through the sheet, and old rows without the column count as not bought', () => {
+  const [a, b] = cleanDbGames([{ name: '甲', sheetPrice: 500, platforms: ['PS5'], bought: true }, { name: '乙', sheetPrice: 500, platforms: ['PS5'] }]);
+  assert.equal(toRow(a)[COLS.bought], '是');
+  const back = gamesFromRows([toRow(a), toRow(b)]);
+  assert.equal(back[0].bought, true);
+  assert.equal(back[1].bought, false);
+  const row = toRow(b); delete row[COLS.bought];
+  assert.equal(gamesFromRows([row])[0].bought, false);
+});

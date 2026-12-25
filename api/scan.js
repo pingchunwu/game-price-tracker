@@ -60,7 +60,7 @@ export default async function handler(req, res) {
     // The daily scan runs all enabled games as a server job too, so it can carry on past the time limit.
     const running = await getJSON('job');
     if (jobActive(running)) return res.status(200).json({ skipped: true, reason: 'a scan is already running' });
-    const job = newJob(games.filter((g) => g.enabled !== false).map((g) => g.id), 'daily');
+    const job = newJob(games.filter((g) => g.enabled !== false && !g.bought).map((g) => g.id), 'daily');
     await setJSON('job', job);
     return background(res, job, baseUrl(req), 200, openCron ? { started: true } : { job });
   } catch (e) {

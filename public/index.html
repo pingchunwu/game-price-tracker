@@ -109,6 +109,9 @@ button,a,summary,label{touch-action:manipulation}
 .work.split{grid-template-columns:minmax(0,1fr) 440px}
 
 /* games table */
+.bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:14px}
+.bulk .grow{flex:1;color:var(--mute)}
+.hlow{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:600;background:var(--deal-soft);color:var(--deal);vertical-align:2px;white-space:nowrap}
 .tbl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 table.games{width:100%;border-collapse:collapse;font-size:14px}
 .games th{text-align:left;font-weight:500;font-size:12px;color:var(--mute);padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap;position:sticky;top:0}
@@ -359,6 +362,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
     <div id="scanNote" class="banner hidden" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="scanText"></span></div>
 
     <section id="results" class="hidden">
+      <div class="bulk hidden" id="bulk" role="region" aria-label="選取的遊戲"></div>
       <div class="work" id="work">
         <div class="tbl"><table class="games"><thead id="thead"></thead><tbody id="list"></tbody></table></div>
         <aside class="detail hidden" id="detail" aria-live="polite"></aside>
@@ -392,6 +396,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   <form id="pickForm">
     <div class="pk-head"><h2 id="pickTitle" tabindex="-1" autofocus>要更新哪些遊戲？</h2><p id="pickHint">更新好的會先顯示。</p></div>
     <div class="pk-tools">
+      <button class="chip" type="button" data-pick="unbought">未購買</button>
       <button class="chip" type="button" data-pick="all">全選</button>
       <button class="chip" type="button" data-pick="hits">有好價的</button>
       <button class="chip" type="button" data-pick="nodata">尚未有資料的</button>
@@ -425,7 +430,7 @@ const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent
 const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
 let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false, db: null };
 let draft = null, editing = null, plat = 'all';
-let tab = 'hits', q = '', selected = null, checked = new Set(); // table view: which tab, name filter, open game
+let tab = 'all', q = '', selected = null, checked = new Set(); // table view: which tab, name filter, open game
 // Sorting, remembered between visits. 'sheet' keeps your Google Sheet's order.
 const SORTS = { sheet: '表格順序', best: '最低價', pct: '低於上限', n: '筆數', at: '更新時間', name: '名稱', cap: '上限' };
 const loadPref = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -511,6 +516,13 @@ function historyOf(g, best) {
   return { past, prev: past[past.length - 1] };
 }
 
+// True when this scan's lowest in-range price is at or below every lowest price saved in the history.
+function histLow(g, best) {
+  if (!best) return false;
+  const { past } = historyOf(g, best);
+  return past.length > 0 && past.every((p) => best <= p.low);
+}
+
 function histHtml(g, best) {
   const { past, prev } = historyOf(g, best);
   let line = '還沒有價格歷史。';
@@ -518,6 +530,7 @@ function histHtml(g, best) {
     const d = best - prev.low;
     line = d < 0 ? `<span class="down">比上次低 ${esc(money(-d))}</span>（上次 ${esc(money(prev.low))}）` : d > 0 ? `比上次高 ${esc(money(d))}（上次 ${esc(money(prev.low))}）` : `和上次一樣（${esc(money(prev.low))}）`;
   } else if (prev) line = `上次最低 ${esc(money(prev.low))}，這次沒有在價格內的`;
+  if (histLow(g, best)) line = `<span class="hlow" style="margin:0 6px 0 0">歷史最低</span>` + line;
   const series = [...past.slice(-19).map((p) => p.low), ...(best ? [best] : [])];
   let chart = '';
   if (series.length >= 3) {
@@ -581,14 +594,17 @@ function renderResults() {
   $('filters').innerHTML = plats.length > 1 ? '<h3>平台</h3>' + ['all', ...plats].map((p) => `<button class="nav" type="button" data-plat="${esc(p)}" aria-pressed="${plat === p}">${p === 'all' ? '全部平台' : esc(p)}<span class="ct">${p === 'all' ? on.length : on.filter((g) => g.platforms.includes(p)).length}</span></button>`).join('') : '';
 
   const needle = q.trim().toLowerCase();
-  const games = on.filter((g) => (plat === 'all' || g.platforms.includes(plat)) && (!needle || g.name.toLowerCase().includes(needle)));
+  const inPlat = on.filter((g) => (plat === 'all' || g.platforms.includes(plat)) && (!needle || g.name.toLowerCase().includes(needle)));
+  const boughtN = inPlat.filter((g) => g.bought).length;
+  if (tab === 'bought' && !boughtN) tab = 'all';
+  const games = inPlat.filter((g) => tab === 'bought' ? g.bought : !g.bought); // bought games have their own tab
   const views = games.map((g) => ({ g, ...view(g) }));
   const hits = views.filter((v) => v.matches.length); // keeps your sheet's order
   const rest = views.filter((v) => !v.matches.length).sort((a, b) => (a.near ? 0 : 1) - (b.near ? 0 : 1));
   const total = hits.reduce((n, v) => n + v.matches.length, 0);
-  if (tab === 'hits' && !hits.length && res) tab = 'all';
 
-  $('tabs').innerHTML = `<button type="button" data-tab="hits" aria-pressed="${tab === 'hits'}">有好價<span class="ct">${hits.length}</span></button><button type="button" data-tab="all" aria-pressed="${tab === 'all'}">全部<span class="ct">${views.length}</span></button>`;
+  const unb = tab === 'bought' ? inPlat.filter((g) => !g.bought).map((g) => ({ g, ...view(g) })) : views;
+  $('tabs').innerHTML = `<button type="button" data-tab="all" aria-pressed="${tab === 'all'}">全部<span class="ct">${unb.length}</span></button><button type="button" data-tab="hits" aria-pressed="${tab === 'hits'}">有好價<span class="ct">${unb.filter((v) => v.matches.length).length}</span></button>${boughtN ? `<button type="button" data-tab="bought" aria-pressed="${tab === 'bought'}">已購買<span class="ct">${boughtN}</span></button>` : ''}`;
   $('sum').innerHTML = !res ? '還沒有結果，按「掃描」開始。'
     : hits.length ? `<b>${hits.length}</b> 款在你的價格內，共 <b>${total}</b> 筆${rest.filter((v) => v.near).length ? `；另有 <b>${rest.filter((v) => v.near).length}</b> 款差一點` : ''}` : '目前沒有在你價格內的遊戲';
 
@@ -613,7 +629,7 @@ function renderResults() {
   $('list').innerHTML = shown.map(({ g, matches, close, ref, best, near, refLow }) => {
     const at = state.results?.games?.[g.id]?.scannedAt;
     const sel = g.id === selected;
-    const bestCell = best ? `<span class="best deal">${esc(money(best))}</span>` : near ? `<span class="best near" title="差一點">${esc(money(near))}</span>` : refLow ? `<span class="best none" title="參考價，高於上限">${esc(money(refLow))}</span>` : '<span class="best none">—</span>';
+    const bestCell = best ? `<span class="best deal">${esc(money(best))}</span>${histLow(g, best) ? '<span class="hlow">歷史最低</span>' : ''}` : near ? `<span class="best near" title="差一點">${esc(money(near))}</span>` : refLow ? `<span class="best none" title="參考價，高於上限">${esc(money(refLow))}</span>` : '<span class="best none">—</span>';
     return `<tr class="g${sel ? ' sel' : ''}${scan?.waiting.has(g.id) ? ' waiting' : ''}" data-g="${esc(g.id)}" tabindex="0" aria-expanded="${sel}">
       <td class="c-chk"><input type="checkbox" data-chk="${esc(g.id)}" aria-label="選 ${esc(g.name)}"${checked.has(g.id) ? ' checked' : ''}></td>
       <td class="c-name"><div class="nm">${esc(g.name)}${badge(g)}</div><div class="pf">${esc(g.platforms.join(' / '))}</div></td>
@@ -625,8 +641,9 @@ function renderResults() {
       <td class="c-meta">上限 ${esc(money(g.max))} · ${matches.length} 筆${close.length ? ` · 差一點 ${close.length}` : ''}${at ? ` · ${esc(short(at))}` : ''}</td>
       <td class="c-act r">${oneBtn(g)}</td>
     </tr>${sel && !wide() ? `<tr class="drow"><td colspan="9"><div class="detail view-in">${detailHtml(g)}</div></td></tr>` : ''}`;
-  }).join('') || `<tr><td colspan="9" class="empty">${res ? (needle ? '沒有符合的遊戲。' : '目前沒有在你價格內的遊戲，切到「全部」看每一款。') : '按右上角「掃描」，大約 1 到 4 分鐘會有結果。'}</td></tr>`;
+  }).join('') || `<tr><td colspan="9" class="empty">${res ? (needle ? '沒有符合的遊戲。' : (tab === 'bought' ? '還沒有已購買的遊戲。' : '目前沒有在你價格內的遊戲，切到「全部」看每一款。')) : '按右上角「掃描」，大約 1 到 4 分鐘會有結果。'}</td></tr>`;
 
+  renderBulk();
   const selG = selected && on.find((g) => g.id === selected);
   const split = wide() && !!res;
   $('work').classList.toggle('split', split);
@@ -708,11 +725,44 @@ document.addEventListener('click', (e) => {
   try { localStorage.setItem('gpt-lsort', String(lsort)); } catch {}
   renderResults();
 });
+// On a phone the open game's details sit under its row, so opening another one moves the list.
+// Keep the tapped row where it was on screen.
 function pickRow(tr) {
-  const id = tr.dataset.g;
+  const id = tr.dataset.g, top = tr.getBoundingClientRect().top;
   selected = selected === id && !wide() ? null : id;
   renderResults();
+  if (wide()) return;
+  const now = [...$('list').querySelectorAll('tr.g')].find((r) => r.dataset.g === id);
+  if (!now) return;
+  window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
+  if (now.getBoundingClientRect().top < 0) now.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
+
+// Ticked games: save them as bought (kept in the sheet), or move them back.
+function renderBulk() {
+  const el = $('bulk');
+  const ids = [...checked].filter((id) => state.games.some((g) => g.id === id));
+  el.classList.toggle('hidden', !ids.length);
+  if (!ids.length) return (el.innerHTML = '');
+  const anyBought = ids.some((id) => state.games.find((g) => g.id === id)?.bought);
+  const anyNot = ids.some((id) => !state.games.find((g) => g.id === id)?.bought);
+  el.innerHTML = `<span class="grow">已選 ${ids.length} 款</span>${anyNot ? '<button class="btn" type="button" data-bulk="buy">存入已購買</button>' : ''}${anyBought ? '<button class="btn" type="button" data-bulk="unbuy">移回未購買</button>' : ''}<button class="btn" type="button" data-bulk="clear">取消選取</button>`;
+}
+$('bulk').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-bulk]');
+  if (!b) return;
+  if (b.dataset.bulk === 'clear') { checked.clear(); markScan(); return renderResults(); }
+  const buy = b.dataset.bulk === 'buy', ids = new Set(checked);
+  const games = state.games.map((g) => (ids.has(g.id) ? { ...g, bought: buy } : g));
+  $('bulk').querySelectorAll('button').forEach((x) => (x.disabled = true));
+  try {
+    const j = await api('/api/games', { method: 'PUT', body: JSON.stringify({ games }) });
+    state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
+    checked.clear(); markScan();
+    toast(buy ? `${ids.size} 款存入已購買，之後掃描可以只選未購買的` : `${ids.size} 款移回未購買`);
+    renderResults();
+  } catch (err) { toast('沒有存到：' + err.message, true); renderBulk(); }
+});
 $('list').addEventListener('click', (e) => {
   if (e.target.closest('button, a, input')) return;
   const tr = e.target.closest('tr.g');
@@ -921,11 +971,11 @@ function openPicker() {
   try { saved = JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); } catch {}
   const known = Array.isArray(saved) ? saved.filter((id) => games.some((g) => g.id === id)) : [];
   const ticked = games.filter((g) => checked.has(g.id)).map((g) => g.id);
-  const on = new Set(ticked.length ? ticked : known.length ? known : games.map((g) => g.id));
+  const on = new Set(ticked.length ? ticked : known.length ? known : games.filter((g) => !g.bought).map((g) => g.id));
   $('pickList').innerHTML = games.map((g) => {
     const v = view(g), at = state.results?.games?.[g.id]?.scannedAt;
     const info = [v.best ? `最低 ${money(v.best)}` : '目前沒有好價', at ? `${short(at)} 更新` : '還沒掃過'].join(' · ');
-    return `<label><input type="checkbox" value="${esc(g.id)}"${on.has(g.id) ? ' checked' : ''}><span class="grow">${esc(g.name)}<small>${esc(info)}</small></span></label>`;
+    return `<label><input type="checkbox" value="${esc(g.id)}"${on.has(g.id) ? ' checked' : ''}><span class="grow">${esc(g.name)}${g.bought ? ' <span class="hlow" style="background:var(--soft);color:var(--mute)">已購買</span>' : ''}<small>${esc(info)}</small></span></label>`;
   }).join('');
   pickCount();
   $('pick').showModal();
@@ -939,7 +989,8 @@ $('pick').addEventListener('click', (e) => {
   if (!b) return;
   const hits = new Set(scannable().filter((g) => view(g).matches.length).map((g) => g.id));
   const nodata = new Set(scannable().filter((g) => !hasLink(g)).map((g) => g.id));
-  $('pickList').querySelectorAll('input').forEach((c) => { const k = b.dataset.pick; c.checked = k === 'all' || (k === 'hits' && hits.has(c.value)) || (k === 'nodata' && nodata.has(c.value)); });
+  const bought = new Set(scannable().filter((g) => g.bought).map((g) => g.id));
+  $('pickList').querySelectorAll('input').forEach((c) => { const k = b.dataset.pick; c.checked = k === 'all' || (k === 'hits' && hits.has(c.value)) || (k === 'nodata' && nodata.has(c.value)) || (k === 'unbought' && !bought.has(c.value)); });
   pickCount();
 });
 $('pickForm').addEventListener('submit', (e) => {
@@ -960,6 +1011,7 @@ document.addEventListener('change', (e) => {
   }
 });
 function markScan() {
+  renderBulk();
   if (scan) return;
   const label = $('scanBtn').querySelector('span');
   label.textContent = checked.size ? `更新選取的 ${checked.size} 款` : '掃描';
@@ -971,7 +1023,7 @@ function markScan() {
 }));
 
 // ----- editor -----
-const blank = () => ({ id: '', name: '', en: '', query: '', keywords: '', exclude: '', platforms: ['PS5', 'PS4'], min: null, max: null, maxOverride: null, sheetPrice: null, chinese: true, condition: 'any', enabled: true, fromSheet: !!state.db?.on, fromDb: !!state.db?.on, isNew: true });
+const blank = () => ({ id: '', name: '', en: '', query: '', keywords: '', exclude: '', platforms: ['PS5', 'PS4'], min: null, max: null, maxOverride: null, sheetPrice: null, chinese: true, condition: 'any', enabled: true, bought: false, fromSheet: !!state.db?.on, fromDb: !!state.db?.on, isNew: true });
 const dbMode = () => !!state.db?.on;
 
 function renderEditor() {
@@ -1005,6 +1057,7 @@ function formHtml(g, i) {
       <div style="display:grid;gap:6px;align-content:end">
         <label class="check"><input type="checkbox" name="chinese" ${g.chinese ? 'checked' : ''}>標題要寫中文</label>
         <label class="check"><input type="checkbox" name="enabled" ${g.enabled !== false ? 'checked' : ''}>追蹤中</label>
+        <label class="check"><input type="checkbox" name="bought" ${g.bought ? 'checked' : ''}>已購買</label>
       </div>
     </div>
     <div class="acts"><button class="btn pri" type="submit">儲存</button><button class="btn" type="button" data-cancel>取消</button>${g.fromSheet ? '' : `<button class="btn danger" type="button" data-del="${i}" style="margin-left:auto">刪除</button>`}</div>
@@ -1031,7 +1084,7 @@ $('edList').addEventListener('submit', (e) => {
   draft[i] = { ...g0, isNew: false, en: g0.fromDb ? (d.get('en') || '').trim() : g0.en, sheetPrice: sp, name: g0.fromSheet && !g0.fromDb ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
     platforms: plats, min: d.get('min') ? +d.get('min') : null,
     maxOverride: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : null) : g0.maxOverride,
-    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : sp + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
+    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : sp + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on', bought: d.get('bought') === 'on' };
   editing = null; renderEditor();
   saveDraft(f.querySelector('[type=submit]'));
 });
