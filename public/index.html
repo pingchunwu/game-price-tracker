@@ -728,14 +728,15 @@ async function load() {
   const m = mark.get();
   const fresh = m && Date.now() - m.at < 330000; // a scan this device started in the last few minutes
   if (!fresh) mark.set(null);
-  else { $('scanPill').classList.add('on'); $('meta').textContent = '正在更新…'; }
+  else scan = provisional(m);
   try {
     const j = await api('/api/state');
     state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn };
     showMain();
+    if (scan) { scanUi(true); setProgress(); renderResults(); }
     if (j.job?.active) followScan();
     else if (fresh && j.job?.startId !== m.startId) followScan(m.startId); // saved a moment ago: wait for it
-    else { mark.set(null); pruneEnded(); }
+    else { mark.set(null); scan = null; scanUi(false); setProgress(); renderResults(); pruneEnded(); }
   } catch (e) {
     if (!$('login').classList.contains('hidden')) return;
     $('msg').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
@@ -792,6 +793,7 @@ const scannable = () => state.games.filter((g) => g.enabled !== false && g.max >
 // "updating" straight away, before the server has answered. Whether a scan is still running is the server's call
 // (job.active), so a device whose clock is off still sees it.
 const SCAN_KEY = 'gpt-scan';
+const provisional = (m) => ({ waiting: new Set(m.ids), busy: new Set(), done: new Set(), total: m.ids.length, failed: 0 });
 const mark = { get() { try { return JSON.parse(localStorage.getItem(SCAN_KEY) || 'null'); } catch { return null; } },
   set(v) { try { v ? localStorage.setItem(SCAN_KEY, JSON.stringify(v)) : localStorage.removeItem(SCAN_KEY); } catch {} } };
 async function startScan(ids) {
@@ -836,6 +838,9 @@ async function followScan(startId) {
       const job = j.job;
       if (j.results) state.results = j.results;
       if (startId && job?.startId !== startId) {
+        const m = mark.get();
+        if (!scan && m?.startId === startId) scan = provisional(m);
+        if (scan) { scanUi(true); setProgress(); renderResults(); }
         if (++waits > 20) { $('msg').innerHTML = '<div class="note err">更新沒有開始，請再按一次「掃描」</div>'; break; }
         await new Promise((r) => setTimeout(r, 1500)); continue;
       }
