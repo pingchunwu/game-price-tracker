@@ -11,7 +11,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (!SECRET || SECRET === '換成你自己想的一串字') return reply({ ok: false, error: 'SECRET in the script is still the example text' });
-    const got = String(body.secret ?? '').trim(), want = SECRET.trim();
+    const got = String(body.secret == null ? '' : body.secret).trim(), want = SECRET.trim();
     if (got !== want) return reply({ ok: false, error: `wrong secret (script has ${want.length} characters, request sent ${got.length})` });
     if (body.action === 'ping') return reply({ ok: true, version: VERSION });
     if (body.action === 'upsert') return reply(upsert(body));
@@ -23,7 +23,7 @@ function doPost(e) {
 }
 
 // Never let a listing title become a formula.
-const safe = (v) => (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v ?? '');
+const safe = (v) => (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : (v == null ? '' : v));
 
 function appendHistory(body) {
   const tab = String(body.tab || '價格歷史').slice(0, 50);
@@ -67,11 +67,11 @@ function upsert(body) {
     const touched = {};
     let added = 0, changed = 0;
     rows.forEach((r) => {
-      const id = String(r[key] ?? '').trim();
+      const id = String(r[key] == null ? '' : r[key]).trim();
       if (!id) return;
       let at = ids.indexOf(id);
       if (at < 0) { ids.push(id); at = ids.length - 1; added++; r[key] = id; } else changed++;
-      Object.keys(r).forEach((h) => { (touched[h] ||= {})[at] = safe(r[h]); });
+      Object.keys(r).forEach((h) => { touched[h] = touched[h] || {}; touched[h][at] = safe(r[h]); });
     });
     const n = ids.length;
     Object.keys(touched).forEach((h) => {
