@@ -8,8 +8,8 @@ export default async function handler(req, res) {
   if (!authorized(req)) return deny(res);
   if (!storageReady()) return res.status(200).json({ storage: false, games: (await import('../lib/defaults.js')).DEFAULT_GAMES, results: null });
   try {
-    const [{ games, sheet }, results, history] = await Promise.all([loadGamesInfo(), getJSON('results'), readHistory()]);
-    res.status(200).json({ storage: true, notify: Boolean(process.env.NTFY_TOPIC), games, sheet, results, history, historyOn: historyReady() });
+    const [{ games, sheet }, results, history, job] = await Promise.all([loadGamesInfo(), getJSON('results'), readHistory(), getJSON('job')]);
+    res.status(200).json({ storage: true, notify: Boolean(process.env.NTFY_TOPIC), games, sheet, results, history, historyOn: historyReady(), job });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

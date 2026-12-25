@@ -68,6 +68,7 @@ button,a,summary,label{touch-action:manipulation}
 .src.bad .dot{background:#f87171}
 .src span:last-child{margin-left:auto;color:var(--rail-mute);font-family:var(--num)}
 .rstatus p{margin:0}
+.mstatus{display:none}
 .rstatus details summary{cursor:pointer;color:var(--rail-mute)}
 .rstatus details p{margin:4px 0;word-break:break-word}
 
@@ -271,6 +272,11 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   .rgrp.plats h3{display:none}
   .rgrp.plats .nav{width:auto;white-space:nowrap;border:1px solid var(--rail-line);min-height:36px}
   .rstatus{display:none}
+  .mstatus:not(:empty){display:grid;gap:6px;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:12px;color:var(--mute)}
+  .mstatus h3{font-size:12px;font-weight:500;margin:0}
+  .mstatus p{margin:0}
+  .mstatus .src{display:flex;gap:8px;align-items:center;color:var(--ink)}
+  .mstatus .src span:last-child{margin-left:auto}
   .bar-in{padding:12px 16px}
   .bar .grow{flex-basis:100%}
   .bar{position:static}
@@ -355,6 +361,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
         <aside class="detail hidden" id="detail" aria-live="polite"></aside>
       </div>
       <div id="quiet" class="hidden"></div>
+      <div class="mstatus" id="mstatus"></div>
     </section>
 
     <section id="editor" class="hidden">
@@ -627,6 +634,7 @@ function renderResults() {
     Object.entries(st).map(([k, v]) => `<div class="src${v.failed ? ' bad' : ''}"><span class="dot" aria-hidden="true"></span><span>${esc(SRC[k] || k)}</span><span>${v.failed ? `失敗 ${v.failed}` : `成功 ${v.ok}`}</span></div>`).join('') +
     (pruned > 0 ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + (filteredOut ? `<p>依新的篩選規則移除 ${filteredOut} 筆</p>` : '') + historyLine(res) +
     (Object.values(st).some((v) => v.errors.length) ? `<details><summary>看錯誤訊息</summary>${Object.entries(st).flatMap(([k, v]) => v.errors.map((e) => `<p>${esc(SRC[k] || k)}：${esc(e)}</p>`)).join('')}</details>` : '') : '';
+  $('mstatus').innerHTML = $('status').innerHTML; // phones show the same status under the list
 }
 
 function historyLine(res) {
@@ -717,7 +725,8 @@ async function load() {
     const j = await api('/api/state');
     state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn };
     showMain();
-    pruneEnded();
+    if (j.job && !j.job.finishedAt && Date.now() - Date.parse(j.job.updatedAt || j.job.startedAt) < STALE_MS) followScan();
+    else pruneEnded();
   } catch (e) {
     if (!$('login').classList.contains('hidden')) return;
     $('msg').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
@@ -768,34 +777,61 @@ function setProgress(creepTo) {
 
 const scannable = () => state.games.filter((g) => g.enabled !== false && g.max > 0);
 
+// The scan runs on the server; the page starts it and then only shows its progress, so a refresh or closing the
+// page does not stop it. Opening the page again picks the progress back up.
 async function startScan(ids) {
   if (scan || !ids.length) return;
-  const b = $('scanBtn'), label = b.querySelector('span');
-  scan = { runAt: new Date().toISOString(), waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
-  b.disabled = true; label.textContent = '更新中';
+  scan = { runAt: '', waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
+  scanUi(true);
   $('meta').textContent = '正在搜尋露天、Yahoo 拍賣、飛比和 PS 官方商店';
   $('msg').innerHTML = '';
   setProgress(); renderResults();
-  for (let i = 0; i < ids.length; i += BATCH) {
-    const part = ids.slice(i, i + BATCH);
-    part.forEach((id) => { scan.waiting.delete(id); scan.busy.add(id); });
-    renderResults();
-    setProgress(((scan.done.size + part.length * 0.9) / scan.total) * 100);
-    try {
-      const j = await api('/api/scan', { method: 'POST', body: JSON.stringify({ ids: part, runAt: scan.runAt }) });
-      state.results = j.results;
-    } catch (e) {
-      scan.failed += part.length;
-      if (!store.get()) break; // signed out
-      $('msg').innerHTML = `<div class="note err">有 ${scan.failed} 款這次沒更新到：${esc(e.message)}</div>`;
+  // Don't wait for this request: where the server can't answer first, it answers only when the scan is done.
+  api('/api/scan', { method: 'POST', body: JSON.stringify({ job: true, ids }) }).catch((e) => {
+    if (/已經在更新中/.test(e.message)) return; // another page started one: just follow it
+    $('msg').innerHTML = `<div class="note err">沒辦法開始更新：${esc(e.message)}</div>`;
+    scan = null; scanUi(false); setProgress(); renderResults();
+  });
+  setTimeout(followScan, 1500);
+}
+function scanUi(on) {
+  const b = $('scanBtn'), label = b.querySelector('span');
+  b.disabled = on;
+  label.textContent = on ? '更新中' : checked.size ? `更新選取的 ${checked.size} 款` : '掃描';
+}
+function jobToScan(job) {
+  const done = new Set(job.done), busy = new Set(job.busy), failed = new Set(job.failed);
+  return { runAt: job.runAt, total: job.ids.length, done: new Set([...done, ...failed]), busy, failed: failed.size,
+    waiting: new Set(job.ids.filter((id) => !done.has(id) && !busy.has(id) && !failed.has(id))) };
+}
+const STALE_MS = 320000;
+let following = false, lastBusy = '';
+async function followScan() {
+  if (following) return;
+  following = true;
+  try {
+    for (;;) {
+      let j;
+      try { j = await api('/api/state'); } catch (e) { if (!store.get()) break; await new Promise((r) => setTimeout(r, 4000)); continue; }
+      const job = j.job;
+      if (j.results) state.results = j.results;
+      state.history = j.history || state.history; state.historyOn = !!j.historyOn;
+      const live = job && !job.finishedAt && Date.now() - Date.parse(job.updatedAt || job.startedAt) < STALE_MS;
+      if (!job || (!live && !scan)) break;
+      scan = jobToScan(job);
+      const key = [...scan.busy].join();
+      scanUi(true); setProgress(key && key !== lastBusy ? ((scan.done.size + scan.busy.size * 0.9) / scan.total) * 100 : undefined); lastBusy = key; renderResults();
+      if (!live) {
+        const left = job.ids.length - job.done.length;
+        if (job.error || left) $('msg').innerHTML = `<div class="note err">${left ? `有 ${left} 款這次沒更新到` : '更新有錯誤'}${job.error ? `：${esc(job.error)}` : ''}</div>`;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 3000));
     }
-    part.forEach((id) => { scan.busy.delete(id); scan.done.add(id); });
-    setProgress(); renderResults();
+  } finally {
+    following = false;
+    scan = null; scanUi(false); setProgress(); renderResults();
   }
-  try { const j = await api('/api/state'); state.history = j.history || state.history; state.historyOn = !!j.historyOn; } catch {}
-  scan = null;
-  b.disabled = false; label.textContent = checked.size ? `更新選取的 ${checked.size} 款` : '掃描';
-  setProgress(); renderResults();
 }
 
 // Pick which games to update. Your last choice is remembered on this phone.
