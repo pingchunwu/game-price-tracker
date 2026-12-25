@@ -93,6 +93,9 @@ button,a,summary,label{touch-action:manipulation}
 .btn:disabled{opacity:.6;cursor:progress}
 #scanBtn:disabled svg.i{animation:spin 1s linear infinite}
 .btn.danger{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--ink);color:var(--ground);padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--bad);color:var(--ground)}
 .progress{height:2px;background:var(--line);position:relative;overflow:hidden}
 .progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);overflow:hidden}
 .progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:sheen 1.2s linear infinite}
@@ -270,7 +273,10 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   .rstatus{display:none}
   .bar-in{padding:12px 16px}
   .bar .grow{flex-basis:100%}
-  .search{width:100%;order:5}
+  .bar{position:static}
+  .progress{position:fixed;top:0;left:0;right:0;z-index:30;height:3px}
+  .search{width:auto;flex:1;order:5;min-width:0}
+  #scanBtn{order:6}
   .content{padding:14px 12px 40px}
   .pk-list{grid-template-columns:minmax(0,1fr)}
 }
@@ -587,7 +593,7 @@ function renderResults() {
   }
   const th = (key, label, cls = '') => `<th class="${cls}" aria-sort="${sort.key === key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth" data-sort="${key}">${label}<span class="arrow" aria-hidden="true">${sort.key === key ? (sort.dir > 0 ? '↑' : '↓') : ''}</span></button></th>`;
   const allOn = shown.length && shown.every((v) => checked.has(v.g.id));
-  $('thead').innerHTML = `<tr><th class="c-chk"><input type="checkbox" id="chkAll" aria-label="全選這頁的遊戲"${allOn ? ' checked' : ''}></th>${th('name', '遊戲')}${th('best', '最低價', 'r')}${th('cap', '上限', 'r')}${th('pct', '價格位置')}${th('n', '筆數', 'r')}${th('at', '更新')}<th><button type="button" class="sorth" data-sort="sheet" title="回到表格順序">${sort.key === 'sheet' ? '' : '重設'}</button></th></tr>`;
+  $('thead').innerHTML = `<tr><th class="c-chk"><input type="checkbox" id="chkAll" aria-label="全選這頁的遊戲"${allOn ? ' checked' : ''}></th>${th('name', '遊戲')}${th('best', '最低價', 'r')}${th('cap', '上限', 'r')}${th('pct', '價格位置')}${th('n', '筆數', 'r')}${th('at', '更新')}<th><button type="button" class="sorth" data-sort="sheet" title="回到表格順序">${sort.key === 'sheet' ? '' : '重設排序'}</button></th></tr>`;
   $('sortSel').innerHTML = Object.entries(SORTS).flatMap(([k, l]) => k === 'sheet' ? [[k, 1, l]] : [[k, defDir(k), l + (defDir(k) > 0 ? ' ↑' : ' ↓')], [k, -defDir(k), l + (defDir(k) > 0 ? ' ↓' : ' ↑')]]).map(([k, d, l]) => `<option value="${k}:${d}"${sort.key === k && (k === 'sheet' || sort.dir === d) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   if (selected && !shown.some((v) => v.g.id === selected)) selected = null;
   if (!selected && wide() && shown.length) selected = shown[0].g.id;
@@ -957,28 +963,34 @@ $('addForm').addEventListener('submit', async (e) => {
     state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
     draft = JSON.parse(JSON.stringify(state.games)); editing = null; renderEditor();
     e.target.reset(); e.target.classList.add('hidden');
-    $('edMsg').innerHTML = `<div class="note">已加進試算表${j.added ? '，下次掃描就會搜尋它' : '；試算表可能要幾分鐘才會出現在這裡'}。</div>`;
+    toast(`已加進試算表${j.added ? '，下次掃描就會搜尋它' : '；試算表可能要幾分鐘才會出現在這裡'}`);
   } catch (err) {
-    $('edMsg').innerHTML = `<div class="note err">沒有加進去：${esc(err.message)}</div>`;
+    $('edMsg').innerHTML = `<div class="note err">沒有加進去：${esc(err.message)}</div>`; toast('沒有加進去：' + err.message, true);
   } finally { btn.disabled = false; btn.textContent = '加進試算表'; }
 });
 $('doneBtn').addEventListener('click', showMain);
 // Saving happens as soon as you press 儲存 on a game (or delete one); there is no second save step.
+let toastT;
+function toast(msg, err) {
+  const t = $('toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), err ? 6000 : 2500);
+}
 async function saveDraft(btn) {
   $('edMsg').innerHTML = '<div class="note">儲存中…</div>';
   if (btn) btn.disabled = true;
   try {
     const j = await api('/api/games', { method: 'PUT', body: JSON.stringify({ games: draft }) });
     state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
-    $('edMsg').innerHTML = '<div class="note">已儲存，下次掃描會用新設定</div>';
+    $('edMsg').innerHTML = ''; toast('已儲存，下次掃描會用新設定');
     if (editing === null) { draft = JSON.parse(JSON.stringify(state.games)); renderEditor(); }
     renderResults();
-  } catch (e) { $('edMsg').innerHTML = `<div class="note err">沒有存到：${esc(e.message)}</div>`; }
+  } catch (e) { $('edMsg').innerHTML = `<div class="note err">沒有存到：${esc(e.message)}</div>`; toast('沒有存到：' + e.message, true); }
   finally { if (btn) btn.disabled = false; }
 }
 
 load();
 }
 </script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
