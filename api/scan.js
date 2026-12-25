@@ -5,7 +5,7 @@ import { runScan } from '../lib/scan.js';
 import { notifyNew } from '../lib/notify.js';
 import { appendHistory } from '../lib/history.js';
 import { mergePartial } from '../lib/merge.js';
-import { newJob, runJob, jobActive } from '../lib/job.js';
+import { newJob, runJob, jobActive, handOver } from '../lib/job.js';
 
 const DAILY_GAP_MS = 20 * 60 * 60 * 1000;
 
@@ -30,12 +30,16 @@ export default async function handler(req, res) {
       if (jobActive(running)) return res.status(409).json({ error: '已經在更新中', job: running });
       const job = newJob(body0.ids.map(String).slice(0, 200), String(body0.startId || '').slice(0, 40));
       await setJSON('job', job);
-      const work = loadGames().then((games) => runJob(job, games))
-        .catch(async (e) => { job.error = e.message; job.finishedAt = new Date().toISOString(); await setJSON('job', job); });
-      const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.();
-      if (ctx?.waitUntil) { ctx.waitUntil(work); return res.status(202).json({ job }); }
-      await work; // no way to keep working after answering: answer when done (the scan still finishes if the page goes away)
-      return res.status(200).json({ job });
+      return background(res, job, baseUrl(req), 202);
+    }
+    // { continueJob, lease }: this app calling itself to carry on a job whose run ran out of time.
+    if (ok && req.method === 'POST' && body0.continueJob) {
+      const job = await getJSON('job');
+      if (!job || job.finishedAt || job.runAt !== body0.continueJob || !job.lease || job.lease !== body0.lease) return res.status(409).json({ error: 'nothing to continue' });
+      job.lease = ''; // used: the same call can't start a second runner
+      job.updatedAt = new Date().toISOString();
+      await setJSON('job', job);
+      return background(res, job, baseUrl(req), 202);
     }
     const games = await loadGames();
     // The page sends { ids, runAt }: scan only those games and merge, so it can show each part as it lands.
@@ -53,12 +57,30 @@ export default async function handler(req, res) {
       await setJSON('results', merged);
       return res.status(200).json({ results: merged, part: pick.map((g) => g.id) });
     }
-    const results = await runScan(games);
-    results.notified = await notifyNew(results, previous, games);
-    results.history = await appendHistory(results, games).catch((e) => ({ ok: false, error: e.message }));
-    await setJSON('results', results);
-    res.status(200).json(openCron ? { scannedAt: results.scannedAt } : { results });
+    // The daily scan runs all enabled games as a server job too, so it can carry on past the time limit.
+    const running = await getJSON('job');
+    if (jobActive(running)) return res.status(200).json({ skipped: true, reason: 'a scan is already running' });
+    const job = newJob(games.filter((g) => g.enabled !== false).map((g) => g.id), 'daily');
+    await setJSON('job', job);
+    return background(res, job, baseUrl(req), 200, openCron ? { started: true } : { job });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+}
+
+function baseUrl(req) {
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  return host ? `https://${host}` : '';
+}
+
+// Run (or carry on) the job after answering, and hand it to a fresh run when this one's time is up.
+async function background(res, job, base, status, answer = { job }) {
+  const work = loadGames()
+    .then((games) => runJob(job, games))
+    .then((j) => (j.handover ? handOver(j, base) : j))
+    .catch(async (e) => { job.error = e.message; job.finishedAt = new Date().toISOString(); job.updatedAt = job.finishedAt; await setJSON('job', job); });
+  const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.();
+  if (ctx?.waitUntil) { ctx.waitUntil(work); return res.status(status).json(answer); }
+  await work; // no way to keep working after answering: answer when done (the scan still finishes if the page goes away)
+  return res.status(200).json(answer);
 }

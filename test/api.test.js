@@ -56,9 +56,11 @@ test('cron secret is accepted for the scheduled scan route', async () => {
   try {
     const r = await call(scan, { headers: { authorization: 'Bearer cron-xyz' } });
     assert.equal(r.status, 200);
-    assert.equal(r.body.results.status.ruten.failed, 1);
+    assert.ok(r.body.job.finishedAt); // the daily scan runs as a server job
     const s = await call(state, { headers: pw });
     assert.ok(s.body.results.scannedAt);
+    assert.ok(s.body.results.status.ruten.failed >= 1);
+    assert.equal(s.body.job.active, false);
   } finally { globalThis.fetch = real; }
 });
 

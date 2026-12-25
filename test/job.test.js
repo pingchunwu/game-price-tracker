@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newJob, runJob, jobActive, JOB_BATCH } from '../lib/job.js';
+import { newJob, runJob, jobActive, JOB_BATCH, handOver, MAX_HOPS } from '../lib/job.js';
 
 const games = Array.from({ length: 7 }, (_, i) => ({ id: 'g' + i, name: 'G' + i }));
 
@@ -30,4 +30,40 @@ test('a job counts as running until it finishes or goes quiet', () => {
   assert.equal(jobActive(job), true);
   job.updatedAt = new Date(Date.now() - 400000).toISOString();
   assert.equal(jobActive(job), false);
+});
+
+test('a run stops between parts when its time is up and a later run carries on the same job', async () => {
+  const job = newJob(games.map((g) => g.id));
+  let t = 0;
+  const save = async () => {};
+  const part = async () => { t += 100; };
+  await runJob(job, games, { save, part, now: () => t, budgetMs: 150 });
+  assert.equal(job.handover, true);
+  assert.equal(job.finishedAt, null);
+  assert.deepEqual(job.done, ['g0', 'g1', 'g2', 'g3', 'g4', 'g5']);
+  t = 0;
+  await runJob(job, games, { save, part, now: () => t, budgetMs: 150 });
+  assert.equal(job.handover, false);
+  assert.ok(job.finishedAt);
+  assert.deepEqual(job.done, games.map((g) => g.id));
+});
+
+test('handing over calls the app with a one-time token, and gives up after too many runs', async () => {
+  process.env.APP_PASSWORD = 'pw';
+  const calls = [];
+  const fetcher = async (url, opts) => { calls.push([url, JSON.parse(opts.body), opts.headers['x-app-password']]); return { ok: true }; };
+  const job = newJob(['g0', 'g1']);
+  job.done.push('g0');
+  await handOver(job, 'https://example.test', { save: async () => {}, fetcher });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'https://example.test/api/scan');
+  assert.equal(calls[0][1].continueJob, job.runAt);
+  assert.equal(calls[0][1].lease, job.lease);
+  assert.equal(calls[0][2], 'pw');
+  job.hops = MAX_HOPS;
+  await handOver(job, 'https://example.test', { save: async () => {}, fetcher });
+  assert.equal(calls.length, 1);
+  assert.ok(job.finishedAt);
+  assert.deepEqual(job.failed, ['g1']);
+  delete process.env.APP_PASSWORD;
 });
