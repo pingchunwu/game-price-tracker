@@ -792,6 +792,9 @@ const scannable = () => state.games.filter((g) => g.enabled !== false && g.max >
 // page does not stop it. The page also remembers on this device that it started one, so after a refresh it shows
 // "updating" straight away, before the server has answered. Whether a scan is still running is the server's call
 // (job.active), so a device whose clock is off still sees it.
+let leaving = false;
+addEventListener('pagehide', () => { leaving = true; });
+addEventListener('beforeunload', () => { leaving = true; });
 const SCAN_KEY = 'gpt-scan';
 const provisional = (m) => ({ waiting: new Set(m.ids), busy: new Set(), done: new Set(), total: m.ids.length, failed: 0 });
 const mark = { get() { try { return JSON.parse(localStorage.getItem(SCAN_KEY) || 'null'); } catch { return null; } },
@@ -807,6 +810,7 @@ async function startScan(ids) {
   setProgress(); renderResults();
   // Don't wait for this request: where the server can't answer first, it answers only when the scan is done.
   api('/api/scan', { method: 'POST', body: JSON.stringify({ job: true, ids, startId }) }).catch((e) => {
+    if (leaving || e.name === 'AbortError') return; // the page is being refreshed or closed: the server carries on
     if (/已經在更新中/.test(e.message)) { mark.set(null); following || followScan(); return; } // another page started one: follow it
     mark.set(null);
     $('msg').innerHTML = `<div class="note err">沒辦法開始更新：${esc(e.message)}</div>`;
