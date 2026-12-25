@@ -22,22 +22,24 @@ export default async function handler(req, res) {
     if (openCron && previous?.scannedAt && Date.now() - Date.parse(previous.scannedAt) < DAILY_GAP_MS) {
       return res.status(200).json({ skipped: true, scannedAt: previous.scannedAt });
     }
-    const games = await loadGames();
-    // The page sends { ids, runAt }: scan only those games and merge, so it can show each part as it lands.
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    // { job: true, ids }: start a scan that runs on the server. The page only shows its progress, so a refresh
-    // or closing the page does not stop it.
-    if (ok && req.method === 'POST' && body.job && Array.isArray(body.ids)) {
+    const body0 = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    // { job: true, ids, startId }: start a scan that runs on the server. The job is saved before anything else,
+    // so a page that is refreshed right after pressing the button already sees it.
+    if (ok && req.method === 'POST' && body0.job && Array.isArray(body0.ids)) {
       const running = await getJSON('job');
       if (jobActive(running)) return res.status(409).json({ error: '已經在更新中', job: running });
-      const job = newJob(body.ids.map(String).slice(0, 200));
+      const job = newJob(body0.ids.map(String).slice(0, 200), String(body0.startId || '').slice(0, 40));
       await setJSON('job', job);
-      const work = runJob(job, games).catch(async (e) => { job.error = e.message; job.finishedAt = new Date().toISOString(); await setJSON('job', job); });
+      const work = loadGames().then((games) => runJob(job, games))
+        .catch(async (e) => { job.error = e.message; job.finishedAt = new Date().toISOString(); await setJSON('job', job); });
       const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.();
       if (ctx?.waitUntil) { ctx.waitUntil(work); return res.status(202).json({ job }); }
       await work; // no way to keep working after answering: answer when done (the scan still finishes if the page goes away)
       return res.status(200).json({ job });
     }
+    const games = await loadGames();
+    // The page sends { ids, runAt }: scan only those games and merge, so it can show each part as it lands.
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
     if (ok && req.method === 'POST' && Array.isArray(body.ids)) {
       const runAt = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(body.runAt || '') ? body.runAt : new Date().toISOString();
       const pick = games.filter((g) => body.ids.includes(g.id)).slice(0, 6);

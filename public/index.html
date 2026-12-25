@@ -95,6 +95,8 @@ button,a,summary,label{touch-action:manipulation}
 #scanBtn:disabled svg.i{animation:spin 1s linear infinite}
 .btn.danger{color:var(--bad)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--ink);color:var(--ground);padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50;max-width:calc(100vw - 32px)}
+.scanpill{display:none}
+@media(max-width:759px){.scanpill.on{display:flex;align-items:center;gap:8px;position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:40;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3)}}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.err{background:var(--bad);color:var(--ground)}
 .progress{height:2px;background:var(--line);position:relative;overflow:hidden}
@@ -402,6 +404,8 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   </form>
 </dialog>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="scanpill" id="scanPill" aria-hidden="true"><span class="spin"></span><span id="pillText">正在更新</span></div>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -721,12 +725,17 @@ function showMain() {
 
 async function load() {
   if (!store.get()) return showLogin();
+  const m = mark.get();
+  const fresh = m && Date.now() - m.at < 330000; // a scan this device started in the last few minutes
+  if (!fresh) mark.set(null);
+  else { $('scanPill').classList.add('on'); $('meta').textContent = '正在更新…'; }
   try {
     const j = await api('/api/state');
     state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn };
     showMain();
-    if (j.job && !j.job.finishedAt && Date.now() - Date.parse(j.job.updatedAt || j.job.startedAt) < STALE_MS) followScan();
-    else pruneEnded();
+    if (j.job?.active) followScan();
+    else if (fresh && j.job?.startId !== m.startId) followScan(m.startId); // saved a moment ago: wait for it
+    else { mark.set(null); pruneEnded(); }
   } catch (e) {
     if (!$('login').classList.contains('hidden')) return;
     $('msg').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
@@ -771,6 +780,7 @@ function setProgress(creepTo) {
   }
   $('prog').setAttribute('aria-valuenow', String(Math.round(pct)));
   $('scanNote').classList.toggle('hidden', !scan);
+  $('pillText').textContent = scan ? `正在更新 ${scan.done.size} / ${scan.total} 款` : '正在更新';
   if (scan) $('scanText').textContent = `正在更新價格，已完成 ${scan.done.size} / ${scan.total} 款。更新好的會先顯示，其他先顯示上次的結果。`;
   if (scan) $('meta').textContent = `正在更新 ${scan.done.size} / ${scan.total} 款`;
 }
@@ -778,57 +788,63 @@ function setProgress(creepTo) {
 const scannable = () => state.games.filter((g) => g.enabled !== false && g.max > 0);
 
 // The scan runs on the server; the page starts it and then only shows its progress, so a refresh or closing the
-// page does not stop it. Opening the page again picks the progress back up.
+// page does not stop it. The page also remembers on this device that it started one, so after a refresh it shows
+// "updating" straight away, before the server has answered. Whether a scan is still running is the server's call
+// (job.active), so a device whose clock is off still sees it.
+const SCAN_KEY = 'gpt-scan';
+const mark = { get() { try { return JSON.parse(localStorage.getItem(SCAN_KEY) || 'null'); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem(SCAN_KEY, JSON.stringify(v)) : localStorage.removeItem(SCAN_KEY); } catch {} } };
 async function startScan(ids) {
   if (scan || !ids.length) return;
-  const startAt = Date.now() - 5000; // allow for a small clock difference with the server
-  scan = { runAt: '', waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
+  const startId = Math.random().toString(36).slice(2, 12);
+  mark.set({ startId, ids, at: Date.now() });
+  scan = { waiting: new Set(ids), busy: new Set(), done: new Set(), total: ids.length, failed: 0 };
   scanUi(true);
   $('meta').textContent = '正在搜尋露天、Yahoo 拍賣、飛比和 PS 官方商店';
   $('msg').innerHTML = '';
   setProgress(); renderResults();
   // Don't wait for this request: where the server can't answer first, it answers only when the scan is done.
-  api('/api/scan', { method: 'POST', body: JSON.stringify({ job: true, ids }) }).catch((e) => {
-    if (/已經在更新中/.test(e.message)) return; // another page started one: just follow it
+  api('/api/scan', { method: 'POST', body: JSON.stringify({ job: true, ids, startId }) }).catch((e) => {
+    if (/已經在更新中/.test(e.message)) { mark.set(null); following || followScan(); return; } // another page started one: follow it
+    mark.set(null);
     $('msg').innerHTML = `<div class="note err">沒辦法開始更新：${esc(e.message)}</div>`;
     scan = null; scanUi(false); setProgress(); renderResults();
   });
-  setTimeout(() => followScan(startAt), 1500);
+  setTimeout(() => followScan(startId), 1200);
 }
 function scanUi(on) {
   const b = $('scanBtn'), label = b.querySelector('span');
   b.disabled = on;
   label.textContent = on ? '更新中' : checked.size ? `更新選取的 ${checked.size} 款` : '掃描';
+  $('scanPill').classList.toggle('on', on);
 }
 function jobToScan(job) {
   const done = new Set(job.done), busy = new Set(job.busy), failed = new Set(job.failed);
-  return { runAt: job.runAt, total: job.ids.length, done: new Set([...done, ...failed]), busy, failed: failed.size,
+  return { total: job.ids.length, done: new Set([...done, ...failed]), busy, failed: failed.size,
     waiting: new Set(job.ids.filter((id) => !done.has(id) && !busy.has(id) && !failed.has(id))) };
 }
-const STALE_MS = 320000;
 let following = false, lastBusy = '';
-// since: when this page started a scan, wait (up to 30 s) for that scan's job to show up instead of an older one.
-async function followScan(since) {
+// startId: the scan this device started; wait (about 30 s) for its job to show up rather than act on an older one.
+async function followScan(startId) {
   if (following) return;
   following = true;
-  const until = Date.now() + 30000;
+  let waits = 0;
   try {
     for (;;) {
       let j;
-      try { j = await api('/api/state'); } catch (e) { if (!store.get()) break; await new Promise((r) => setTimeout(r, 4000)); continue; }
+      try { j = await api('/api/job'); } catch (e) { if (!store.get()) break; await new Promise((r) => setTimeout(r, 4000)); continue; }
       const job = j.job;
       if (j.results) state.results = j.results;
-      state.history = j.history || state.history; state.historyOn = !!j.historyOn;
-      if (since && (!job || Date.parse(job.startedAt) < since)) {
-        if (Date.now() > until || !scan) { if (scan) $('msg').innerHTML = '<div class="note err">更新沒有開始，請再按一次「掃描」</div>'; break; }
+      if (startId && job?.startId !== startId) {
+        if (++waits > 20) { $('msg').innerHTML = '<div class="note err">更新沒有開始，請再按一次「掃描」</div>'; break; }
         await new Promise((r) => setTimeout(r, 1500)); continue;
       }
-      const live = job && !job.finishedAt && Date.now() - Date.parse(job.updatedAt || job.startedAt) < STALE_MS;
-      if (!job || (!live && !scan)) break;
+      startId = null;
+      if (!job) break;
       scan = jobToScan(job);
       const key = [...scan.busy].join();
-      scanUi(true); setProgress(key && key !== lastBusy ? ((scan.done.size + scan.busy.size * 0.9) / scan.total) * 100 : undefined); lastBusy = key; renderResults();
-      if (!live) {
+      scanUi(job.active); setProgress(job.active && key && key !== lastBusy ? ((scan.done.size + scan.busy.size * 0.9) / scan.total) * 100 : undefined); lastBusy = key; renderResults();
+      if (!job.active) {
         const left = job.ids.length - job.done.length;
         if (job.error || left) $('msg').innerHTML = `<div class="note err">${left ? `有 ${left} 款這次沒更新到` : '更新有錯誤'}${job.error ? `：${esc(job.error)}` : ''}</div>`;
         break;
@@ -837,7 +853,9 @@ async function followScan(since) {
     }
   } finally {
     following = false;
+    mark.set(null);
     scan = null; scanUi(false); setProgress(); renderResults();
+    try { const j = await api('/api/state'); state.history = j.history || state.history; state.historyOn = !!j.historyOn; if (j.results) state.results = j.results; renderResults(); } catch {}
   }
 }
 
@@ -1034,6 +1052,5 @@ async function saveDraft(btn) {
 load();
 }
 </script>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
