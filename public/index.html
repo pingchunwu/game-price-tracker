@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
 <title>二手遊戲價格追蹤</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -17,21 +17,21 @@
    green only for prices inside your cap, amber for "close". Signature: the price ruler. */
 :root{
   color-scheme:light dark;
-  --ground:light-dark(#f3f5f9,#0a101c);
-  --panel:light-dark(#ffffff,#111a2b);
-  --ink:light-dark(#0e1726,#e6ebf4);
-  --mute:light-dark(#526075,#97a3b8);
-  --faint:light-dark(#7a879b,#6f7c92);
-  --line:light-dark(#e2e7ef,#1e2a40);
-  --soft:light-dark(#f6f8fb,#152035);
-  --sel:light-dark(#eef4ff,#14233d);
-  --rail:#0f1d33;--rail-ink:#dfe7f5;--rail-mute:#8fa1bd;--rail-line:#1f3150;--rail-hi:#1a2d4c;
-  --pri:light-dark(#1f5fe0,#5b9cff);--on-pri:light-dark(#ffffff,#08101e);
-  --deal:light-dark(#05794f,#3ad49a);--deal-soft:light-dark(#e7f7ef,#0d2a20);
-  --near:light-dark(#a15c00,#f2b544);--near-soft:light-dark(#fff5e3,#2a210c);
-  --bad:light-dark(#b42318,#f87171);
-  --warn-bg:light-dark(#fffbeb,#2a2210);--warn-line:light-dark(#f5d27a,#6b5317);
-  --err-bg:light-dark(#fef2f2,#2d1414);--err-line:light-dark(#f4a3a3,#7f2d2d);
+  --ground:light-dark(#f5f5f4,#0e0e0f);
+  --panel:light-dark(#ffffff,#161617);
+  --ink:light-dark(#1c1917,#ececec);
+  --mute:light-dark(#57534e,#a3a3a3);
+  --faint:light-dark(#8a8580,#737373);
+  --line:light-dark(#e7e5e4,#262627);
+  --soft:light-dark(#fafaf9,#1c1c1d);
+  --sel:light-dark(#f2f1ef,#232324);
+  --rail:light-dark(#efeeec,#0a0a0b);--rail-ink:light-dark(#1c1917,#e5e5e5);--rail-mute:light-dark(#6b6661,#8a8a8a);--rail-line:light-dark(#e2e0dd,#1f1f20);--rail-hi:light-dark(#e4e2df,#1c1c1d);
+  --pri:light-dark(#1c1917,#ececec);--on-pri:light-dark(#ffffff,#111111);
+  --deal:light-dark(#047857,#4ade80);--deal-soft:light-dark(#ecfdf3,#132a1c);
+  --near:light-dark(#b45309,#fbbf24);--near-soft:light-dark(#fff7e6,#2a2210);
+  --bad:light-dark(#b91c1c,#f87171);
+  --warn-bg:light-dark(#fffbeb,#26200f);--warn-line:light-dark(#f5d27a,#5c4a17);
+  --err-bg:light-dark(#fef2f2,#2a1515);--err-line:light-dark(#f4a3a3,#6e2a2a);
   --num:"Inter",system-ui,sans-serif;
   --r:10px;
 }
@@ -64,8 +64,8 @@ button,a,summary,label{touch-action:manipulation}
 .rstatus{margin-top:auto;border-top:1px solid var(--rail-line);padding:14px 10px 0;font-size:12px;color:var(--rail-mute);display:grid;gap:6px}
 .rstatus h3{font-size:12px;font-weight:500;margin:0;color:var(--rail-mute)}
 .src{display:flex;align-items:center;gap:8px;color:var(--rail-ink)}
-.src .dot{width:8px;height:8px;border-radius:50%;background:#3ad49a;flex:none}
-.src.bad .dot{background:#f87171}
+.src .dot{width:8px;height:8px;border-radius:50%;background:var(--deal);flex:none}
+.src.bad .dot{background:var(--bad)}
 .src span:last-child{margin-left:auto;color:var(--rail-mute);font-family:var(--num)}
 .rstatus p{margin:0}
 .mstatus{display:none}
@@ -241,8 +241,8 @@ input[type=checkbox]{accent-color:var(--pri)}
 .btn .spin{border-color:color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor}
 
 /* scan picker */
-dialog.pick{border:1px solid var(--line);padding:0;border-radius:12px;background:var(--panel);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 32px));box-shadow:0 24px 60px rgba(5,12,28,.28)}
-dialog.pick::backdrop{background:rgba(10,16,28,.5)}
+dialog.pick{border:1px solid var(--line);padding:0;border-radius:12px;background:var(--panel);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 32px));box-shadow:0 24px 60px rgba(0,0,0,.35)}
+dialog.pick::backdrop{background:rgba(0,0,0,.55)}
 dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 .pk-head{padding:18px 18px 8px}
 .pk-head h2{font-size:17px;margin:0;outline:none}
@@ -307,7 +307,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
 }
 .c-meta{display:none}
 .c-chk{width:36px}
-.c-chk input{width:18px;height:18px;accent-color:var(--accent,#3b82f6);cursor:pointer}
+.c-chk input{width:18px;height:18px;accent-color:var(--pri);cursor:pointer}
 #editBtn[aria-pressed=true]{background:var(--rail-hi)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
