@@ -355,7 +355,6 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
       <div class="ed-head">
         <h2>每款遊戲怎麼搜尋</h2>
         <button class="btn" type="button" id="doneBtn">返回</button>
-        <button class="btn pri" type="button" id="saveBtn">儲存</button>
       </div>
       <div id="edMsg"></div>
       <div id="edList"></div>
@@ -895,7 +894,7 @@ function formHtml(g, i) {
         <label class="check"><input type="checkbox" name="enabled" ${g.enabled !== false ? 'checked' : ''}>追蹤中</label>
       </div>
     </div>
-    <div class="acts"><button class="btn pri" type="submit">完成</button><button class="btn" type="button" data-cancel>取消</button>${g.fromSheet ? '' : `<button class="btn danger" type="button" data-del="${i}" style="margin-left:auto">刪除</button>`}</div>
+    <div class="acts"><button class="btn pri" type="submit">儲存</button><button class="btn" type="button" data-cancel>取消</button>${g.fromSheet ? '' : `<button class="btn danger" type="button" data-del="${i}" style="margin-left:auto">刪除</button>`}</div>
   </form>`;
 }
 
@@ -903,7 +902,7 @@ $('edList').addEventListener('click', (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.edit !== undefined) { editing = +t.dataset.edit; renderEditor(); }
-  else if (t.dataset.del !== undefined) { draft.splice(+t.dataset.del, 1); editing = null; renderEditor(); }
+  else if (t.dataset.del !== undefined) { draft.splice(+t.dataset.del, 1); editing = null; renderEditor(); saveDraft(); }
   else if (t.hasAttribute('data-cancel')) { if (!draft[editing].name) draft.splice(editing, 1); editing = null; renderEditor(); }
 });
 
@@ -917,7 +916,8 @@ $('edList').addEventListener('submit', (e) => {
     platforms: plats, min: d.get('min') ? +d.get('min') : null,
     maxOverride: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : null) : g0.maxOverride,
     max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : g0.sheetPrice + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
-  editing = null; $('edMsg').innerHTML = '<div class="note">記得按「儲存」</div>'; renderEditor();
+  editing = null; renderEditor();
+  saveDraft(f.querySelector('[type=submit]'));
 });
 
 // The gear in a game's detail panel opens the settings straight at that game's form.
@@ -963,15 +963,19 @@ $('addForm').addEventListener('submit', async (e) => {
   } finally { btn.disabled = false; btn.textContent = '加進試算表'; }
 });
 $('doneBtn').addEventListener('click', showMain);
-$('saveBtn').addEventListener('click', async () => {
-  if (editing !== null) { $('edMsg').innerHTML = '<div class="note err">先按「完成」關閉編輯中的遊戲</div>'; return; }
+// Saving happens as soon as you press 儲存 on a game (or delete one); there is no second save step.
+async function saveDraft(btn) {
+  $('edMsg').innerHTML = '<div class="note">儲存中…</div>';
+  if (btn) btn.disabled = true;
   try {
     const j = await api('/api/games', { method: 'PUT', body: JSON.stringify({ games: draft }) });
     state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
-    $('edMsg').innerHTML = '<div class="note">已儲存，下次掃描會用新清單</div>';
-    draft = JSON.parse(JSON.stringify(state.games)); renderEditor();
-  } catch (e) { $('edMsg').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
-});
+    $('edMsg').innerHTML = '<div class="note">已儲存，下次掃描會用新設定</div>';
+    if (editing === null) { draft = JSON.parse(JSON.stringify(state.games)); renderEditor(); }
+    renderResults();
+  } catch (e) { $('edMsg').innerHTML = `<div class="note err">沒有存到：${esc(e.message)}</div>`; }
+  finally { if (btn) btn.disabled = false; }
+}
 
 load();
 }
