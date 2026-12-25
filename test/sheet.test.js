@@ -59,7 +59,7 @@ test('games: max is the sheet price + 100, duplicates keep the lower price, sear
   assert.equal(by['黎民行者之血'].query, '黎民行者之血'); // not in the built-in list: searched as typed
   assert.deepEqual(by['ff7-2'].platforms, ['PS5', 'PS4']);
   assert.equal(by['ff7-2'].id, gameId('FF7-2')); // id ignores case and spaces, so results survive price edits
-  assert.ok(games.every((g) => g.min === null && g.condition === 'used' && g.chinese === true));
+  assert.ok(games.every((g) => g.min === null && g.condition === 'any' && g.chinese === true));
 });
 
 test('tweaks from the Edit page win over the built-in words', () => {

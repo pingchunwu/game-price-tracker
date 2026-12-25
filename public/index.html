@@ -284,7 +284,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
   .bar{position:static}
   .progress{position:fixed;top:0;left:0;right:0;z-index:30;height:3px}
   .search{width:auto;flex:1 1 200px;order:5;min-width:0}
-  #scanBtn{order:6}
+  #scanBtn,#addTop{order:6}
   .content{padding:14px 12px 40px}
   .pk-list{grid-template-columns:minmax(0,1fr)}
 }
@@ -341,6 +341,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
       <label class="search hidden" id="searchBox"><span class="hidden">篩選遊戲</span><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="q" placeholder="篩選遊戲名稱" autocomplete="off"></label>
       <div class="seg hidden" id="tabs" role="group" aria-label="顯示範圍"></div>
       <label class="sortsel hidden" id="sortBox"><span class="hidden">排序</span><select id="sortSel" aria-label="排序"></select></label>
+      <button class="btn hidden" id="addTop" type="button"><span aria-hidden="true">＋</span><span>新增遊戲</span></button>
       <button class="btn pri hidden" id="scanBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>掃描</span></button>
     </div>
     <div class="progress hidden" id="prog" role="progressbar" aria-label="掃描進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
@@ -413,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ico = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const money = (n) => '$' + Number(n || 0).toLocaleString('en-US');
 const PLATS = ['PS5', 'PS4', 'Switch 2', 'Switch', 'Xbox'];
-const COND = { used: '二手', new: '全新', any: '不限' };
+const COND = { any: '全部', used: '二手', new: '全新' };
 const SRC = { ruten: '露天', yahoo: 'Yahoo', feebee: '飛比', psstore: 'PS 官方' };
 const SHOW = 3; // listings shown per game before "more"
 const safeUrl = (u) => /^https:\/\/(www\.ruten\.com\.tw\/item\/|tw\.bid\.yahoo\.com\/item\/|feebee\.com\.tw\/rd\/|store\.playstation\.com\/zh-hant-tw\/product\/)/.test(u) ? u : '#';
@@ -422,7 +423,7 @@ const psStore = (g) => 'https://store.playstation.com/zh-hant-tw/search/' + enco
 const shopee = (g) => 'https://shopee.tw/search?keyword=' + encodeURIComponent([g.query || g.name, g.platforms[0], g.condition === 'used' ? '二手' : ''].filter(Boolean).join(' ')) + '&order=asc&sortBy=price';
 const carousell = (g) => 'https://tw.carousell.com/search/' + encodeURIComponent([g.query || g.name, g.platforms[0]].join(' '));
 const sheetLink = (u) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(u || '') ? u : '';
-let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false };
+let state = { games: [], results: null, storage: true, sheet: null, history: null, historyOn: false, db: null };
 let draft = null, editing = null, plat = 'all';
 let tab = 'hits', q = '', selected = null, checked = new Set(); // table view: which tab, name filter, open game
 // Sorting, remembered between visits. 'sheet' keeps your Google Sheet's order.
@@ -445,7 +446,7 @@ async function api(path, opts = {}) {
 }
 
 function showLogin(text) {
-  ['results', 'editor', 'scanBtn', 'editBtn', 'searchBox', 'tabs', 'sortBox'].forEach((id) => $(id).classList.add('hidden'));
+  ['results', 'editor', 'scanBtn', 'addTop', 'editBtn', 'searchBox', 'tabs', 'sortBox'].forEach((id) => $(id).classList.add('hidden'));
   $('viewTitle').textContent = '二手遊戲價格追蹤'; $('sum').textContent = '';
   $('login').classList.remove('hidden');
   $('meta').textContent = '請輸入密碼';
@@ -504,7 +505,7 @@ function view(g) {
 const stamp = (iso) => new Date(Date.parse(iso) + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
 
 function historyOf(g, best) {
-  const pts = (state.history?.[g.name] || []).filter((p) => p.low);
+  const pts = [...(g.oldName && g.oldName !== g.name ? state.history?.[g.oldName] || [] : []), ...(state.history?.[g.name] || [])].filter((p) => p.low);
   const now = state.results?.games?.[g.id]?.scannedAt || state.results?.scannedAt;
   const past = now ? pts.filter((p) => p.t < stamp(now)) : pts;
   return { past, prev: past[past.length - 1] };
@@ -636,11 +637,40 @@ function renderResults() {
   const ran = Object.values(res?.games || {}).filter((r) => r.scannedAt === res?.runAt).length;
   $('status').innerHTML = st ? `<h3>來源狀態 · 最近一次更新${ran ? ` ${ran} 款` : ''}，${Math.round((res.durationMs || 0) / 1000)} 秒</h3>` +
     Object.entries(st).map(([k, v]) => `<div class="src${v.failed ? ' bad' : ''}"><span class="dot" aria-hidden="true"></span><span>${esc(SRC[k] || k)}</span><span>${v.failed ? `失敗 ${v.failed}` : `成功 ${v.ok}`}</span></div>`).join('') +
-    (pruned > 0 ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + (filteredOut ? `<p>依新的篩選規則移除 ${filteredOut} 筆</p>` : '') + historyLine(res) +
+    (pruned > 0 ? `<p>露天有 ${pruned} 筆在上次掃描後下架，已移除</p>` : '') + (filteredOut ? `<p>依新的篩選規則移除 ${filteredOut} 筆</p>` : '') + historyLine(res) + dbLine(res) +
     (Object.values(st).some((v) => v.errors.length) ? `<details><summary>看錯誤訊息</summary>${Object.entries(st).flatMap(([k, v]) => v.errors.map((e) => `<p>${esc(SRC[k] || k)}：${esc(e)}</p>`)).join('')}</details>` : '') : '';
   $('mstatus').innerHTML = $('status').innerHTML; // phones show the same status under the list
 }
 
+// What the sheet script can do: the new version (3) keeps every game setting in the sheet's 遊戲資料庫 tab.
+function scriptNote() {
+  const d = state.db;
+  if (!state.sheet || !d || d.on) return '';
+  if (!state.historyOn) return '試算表小程式還沒設定，所以設定只存在這個網站。';
+  if (d.script >= d.need) return '正在把遊戲設定搬到試算表的「遊戲資料庫」分頁…';
+  return `試算表小程式還是舊版（第 ${d.script || 1} 版），要更新到第 ${d.need} 版，設定才能存進試算表。在那之前，設定只存在這個網站。`;
+}
+let migrating = false;
+async function maybeMigrate() {
+  const d = state.db;
+  if (!state.sheet || !d || d.on || !(d.script >= d.need) || migrating) return;
+  migrating = true;
+  try {
+    const j = await api('/api/games', { method: 'POST', body: JSON.stringify({ migrate: true }) });
+    state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
+    state.db = { ...d, on: true };
+    toast(j.migrated ? `已在試算表建立「遊戲資料庫」分頁，${j.migrated} 款遊戲的設定都在裡面` : '遊戲資料庫已經在試算表裡');
+    renderResults();
+  } catch (e) { toast('沒辦法建立遊戲資料庫：' + e.message, true); }
+  finally { migrating = false; }
+}
+function dbLine(res) {
+  const d = state.db;
+  if (!state.sheet || !d) return '';
+  if (!d.on) return d.script >= d.need ? '' : `<p>遊戲資料庫：試算表小程式要更新到第 ${d.need} 版</p>`;
+  const s = res?.dbSync;
+  return s?.ok === false ? `<p>遊戲資料庫：這次的結果沒寫進試算表：${esc(s.error)}</p>` : '<p>遊戲資料庫：試算表「遊戲資料庫」分頁</p>';
+}
 function historyLine(res) {
   const h = res?.history;
   const when = res?.scannedAt ? `（${esc(short(res.scannedAt))} 那次掃描）` : '';
@@ -715,6 +745,7 @@ function showMain() {
   $('editor').classList.add('hidden');
   $('results').classList.remove('hidden');
   $('scanBtn').classList.remove('hidden');
+  $('addTop').classList.remove('hidden');
   $('editBtn').classList.remove('hidden');
   const sh = state.sheet;
   const sheetNote = sh?.error ? `<div class="note err">讀不到 Google 試算表，先用上次讀到的清單。（${esc(sh.error)}）</div>` : '';
@@ -731,9 +762,10 @@ async function load() {
   else scan = provisional(m);
   try {
     const j = await api('/api/state');
-    state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn };
+    state = { games: j.games || [], results: j.results, storage: j.storage, sheet: j.sheet || null, history: j.history || null, historyOn: !!j.historyOn, db: j.db || null };
     showMain();
     if (scan) { scanUi(true); setProgress(); renderResults(); }
+    maybeMigrate();
     if (j.job?.active) followScan();
     else if (fresh && j.job?.startId !== m.startId) followScan(m.startId); // saved a moment ago: wait for it
     else { mark.set(null); scan = null; scanUi(false); setProgress(); renderResults(); pruneEnded(); }
@@ -939,7 +971,8 @@ function markScan() {
 }));
 
 // ----- editor -----
-const blank = () => ({ id: '', name: '', query: '', keywords: '', exclude: '', platforms: ['PS5', 'PS4'], min: null, max: null, chinese: true, condition: 'used', enabled: true });
+const blank = () => ({ id: '', name: '', en: '', query: '', keywords: '', exclude: '', platforms: ['PS5', 'PS4'], min: null, max: null, maxOverride: null, sheetPrice: null, chinese: true, condition: 'any', enabled: true, fromSheet: !!state.db?.on, fromDb: !!state.db?.on, isNew: true });
+const dbMode = () => !!state.db?.on;
 
 function renderEditor() {
   $('edList').innerHTML = draft.map((g, i) => editing === i ? formHtml(g, i) : `
@@ -951,14 +984,18 @@ function renderEditor() {
 
 function formHtml(g, i) {
   return `<form class="edit" data-i="${i}">
-    ${g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="cap" style="font-size:13px;color:var(--mute)">名稱和表格價格在 Google 試算表修改；搜尋的價格範圍可以在下面調整</div></div>` : `<label>遊戲名稱<input type="text" name="name" value="${esc(g.name)}" required></label>`}
+    ${g.fromDb ? `<div class="two">
+      <label>遊戲名稱 <em>正式中文名稱</em><input type="text" name="name" value="${esc(g.name)}" required maxlength="80"></label>
+      <label>英文名稱<input type="text" name="en" value="${esc(g.en || '')}" maxlength="120"></label>
+    </div>${g.nameNote ? `<div class="cap" style="font-size:12px;color:var(--mute)">名稱來源：${esc(g.nameNote)}${g.oldName && g.oldName !== g.name ? `；原名稱「${esc(g.oldName)}」` : ''}</div>` : ''}` : g.fromSheet ? `<div><b>${esc(g.name)}</b><div class="cap" style="font-size:13px;color:var(--mute)">名稱和表格價格在 Google 試算表修改；搜尋的價格範圍可以在下面調整</div></div>` : `<label>遊戲名稱<input type="text" name="name" value="${esc(g.name)}" required></label>`}
     <label>搜尋文字 <em>在網站搜尋時輸入的字，例如「諸神黃昏」</em><input type="text" name="query" value="${esc(g.query)}"></label>
     <label>標題必須含 <em>逗號分隔代表「或」；同一組內空格代表「都要」</em><input type="text" name="keywords" value="${esc(g.keywords)}"></label>
     <label>排除字詞 <em>標題有這些字就不算，用逗號分隔</em><input type="text" name="exclude" value="${esc(g.exclude)}"></label>
     <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">平台</div><div class="chips">${PLATS.map((p) => `<label><input type="checkbox" name="plat" value="${esc(p)}" ${g.platforms.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('')}</div></div>
+    ${g.fromDb ? `<label>表格價格（新台幣）<em>搜尋上限預設是這個價格 +100</em><input type="number" name="sheetPrice" inputmode="numeric" min="1" value="${esc(g.sheetPrice ?? '')}"></label>` : ''}
     ${g.fromSheet ? `<div class="two">
       <label>最低價（新台幣）<em>沒填就自動略過低於上限兩成的價格</em><input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
-      <label>最高價（新台幣）<em>沒填就用表格價格 +100（$${esc(g.sheetPrice + 100)}）</em><input type="number" name="maxo" inputmode="numeric" min="1" value="${esc(g.maxOverride ?? '')}" placeholder="${esc(g.sheetPrice + 100)}"></label>
+      <label>最高價（新台幣）<em>沒填就用表格價格 +100${g.sheetPrice ? `（$${esc(g.sheetPrice + 100)}）` : ''}</em><input type="number" name="maxo" inputmode="numeric" min="1" value="${esc(g.maxOverride ?? '')}" placeholder="${g.sheetPrice ? esc(g.sheetPrice + 100) : ''}"></label>
     </div>` : `<div class="two">
       <label>最低價（新台幣）<input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
       <label>最高價（新台幣）<input type="number" name="max" inputmode="numeric" min="1" value="${esc(g.max ?? '')}" required></label>
@@ -971,6 +1008,7 @@ function formHtml(g, i) {
       </div>
     </div>
     <div class="acts"><button class="btn pri" type="submit">儲存</button><button class="btn" type="button" data-cancel>取消</button>${g.fromSheet ? '' : `<button class="btn danger" type="button" data-del="${i}" style="margin-left:auto">刪除</button>`}</div>
+    ${g.fromDb && !g.isNew ? '<div class="cap" style="font-size:12px;color:var(--mute)">要刪除這款，請到試算表的「遊戲資料庫」分頁刪掉那一列；不想追蹤可以先取消「追蹤中」。</div>' : ''}
   </form>`;
 }
 
@@ -979,7 +1017,7 @@ $('edList').addEventListener('click', (e) => {
   if (!t) return;
   if (t.dataset.edit !== undefined) { editing = +t.dataset.edit; renderEditor(); }
   else if (t.dataset.del !== undefined) { draft.splice(+t.dataset.del, 1); editing = null; renderEditor(); saveDraft(); }
-  else if (t.hasAttribute('data-cancel')) { if (!draft[editing].name) draft.splice(editing, 1); editing = null; renderEditor(); }
+  else if (t.hasAttribute('data-cancel')) { if (!draft[editing].name || draft[editing].isNew) draft.splice(editing, 1); editing = null; renderEditor(); }
 });
 
 $('edList').addEventListener('submit', (e) => {
@@ -988,14 +1026,22 @@ $('edList').addEventListener('submit', (e) => {
   const plats = d.getAll('plat');
   if (!plats.length) { $('edMsg').innerHTML = '<div class="note err">至少選一個平台</div>'; return; }
   const g0 = draft[i];
-  draft[i] = { ...g0, name: g0.fromSheet ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
+  if (g0.fromDb && !d.get('sheetPrice') && !d.get('maxo')) { $('edMsg').innerHTML = '<div class="note err">請填表格價格或最高價</div>'; return; }
+  const sp = g0.fromDb ? (d.get('sheetPrice') ? +d.get('sheetPrice') : null) : g0.sheetPrice;
+  draft[i] = { ...g0, isNew: false, en: g0.fromDb ? (d.get('en') || '').trim() : g0.en, sheetPrice: sp, name: g0.fromSheet && !g0.fromDb ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
     platforms: plats, min: d.get('min') ? +d.get('min') : null,
     maxOverride: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : null) : g0.maxOverride,
-    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : g0.sheetPrice + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
+    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : sp + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on' };
   editing = null; renderEditor();
   saveDraft(f.querySelector('[type=submit]'));
 });
 
+// The 新增遊戲 button in the top bar opens the settings with an empty form at the top.
+$('addTop').addEventListener('click', () => {
+  if ($('editor').classList.contains('hidden')) $('editBtn').click();
+  if (!state.sheet || dbMode()) addGameForm();
+  else { $('addForm').classList.remove('hidden'); $('addForm').scrollIntoView({ block: 'center' }); $('addForm').querySelector('input').focus(); }
+});
 // The gear in a game's detail panel opens the settings straight at that game's form.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-gset]');
@@ -1013,13 +1059,19 @@ $('editBtn').addEventListener('click', () => {
   $('results').classList.add('hidden'); $('editor').classList.remove('hidden');
   const link = sheetLink(state.sheet?.url);
   $('addBtn').classList.remove('hidden');
-  $('edMsg').innerHTML = state.sheet ? `<div class="note">遊戲清單和價格來自你的 Google 試算表，新增、刪除、改價格請到試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表</a>）` : ''}。這裡只調整每款怎麼搜尋。</div>` : '';
+  $('edMsg').innerHTML = !state.sheet ? '' : dbMode()
+    ? `<div class="note">每款遊戲的所有設定都存在 Google 試算表的「遊戲資料庫」分頁${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表</a>）` : ''}。這裡改了會寫進試算表，在試算表改了這裡也會跟著變。</div>`
+    : `<div class="note">遊戲清單和價格來自你的 Google 試算表${link ? `（<a href="${esc(link)}" target="_blank" rel="noopener">打開試算表</a>）` : ''}。${scriptNote()}</div>`;
   renderEditor();
   setGear(true);
   reveal($('editor'));
 });
+function addGameForm() {
+  draft.unshift(blank()); editing = 0; renderEditor();
+  const f = $('edList').querySelector('form'); if (f) { f.scrollIntoView({ block: 'start', behavior: 'smooth' }); f.querySelector('input')?.focus({ preventScroll: true }); }
+}
 $('addBtn').addEventListener('click', () => {
-  if (!state.sheet) { draft.push(blank()); editing = draft.length - 1; renderEditor(); return; }
+  if (!state.sheet || dbMode()) return addGameForm();
   $('addForm').classList.toggle('hidden');
   if (!$('addForm').classList.contains('hidden')) $('addForm').querySelector('input').focus();
 });
