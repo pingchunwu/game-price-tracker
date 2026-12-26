@@ -153,3 +153,12 @@ test('an add-on entry finds add-on listings; the base game still skips them', as
   assert.equal(matchTitle('PS5 真三國無雙 起源 中文版', dlc, '', '').ok, false); // the base game is not the add-on
   assert.equal(matchTitle('夢幻四英傑 序號 下載碼', dlc, '', '').ok, false); // codes are still left out
 });
+
+test('an add-on entry named with "dlc" still finds the add-on, whose store title has no "dlc"', async () => {
+  const { searchText } = await import('../lib/match.js');
+  const g = { name: '赤血沙漠 dlc 未知旅途', query: '赤血沙漠 dlc 未知旅途', keywords: '', exclude: '', chinese: true };
+  assert.equal(searchText(g), '赤血沙漠 未知旅途');
+  assert.equal(matchTitle('赤血沙漠：強化版 - 未知旅途 (中日英韓文版)', g, '', '').ok, true);
+  assert.equal(matchTitle('赤血沙漠：強化版 (簡體中文, 韓文, 英文, 繁體中文, 日文)', g, '', '').ok, false); // the game itself
+  assert.equal(matchTitle('赤血沙漠豪華組合包 (中日英韓文版)', g, '', '').ok, false);
+});
