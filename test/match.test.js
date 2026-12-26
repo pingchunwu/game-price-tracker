@@ -174,3 +174,8 @@ test('one disc of a two-disc game is not the game', () => {
   assert.equal(matchTitle('⭐M78電玩⭐PS4遊戲《戰神：諸神黃昏》光盤遊戲盤這遊戲有2盤我這是1盤別拍錯，裸盤無盒。', g, 'PS4', '').ok, false);
   assert.equal(matchTitle('【中古】PS4 戰神 諸神黃昏 中文版', g, 'PS4', '').ok, true);
 });
+
+test('the same one-disc listing with its emoji and 盤 stripped is still left out', () => {
+  const g = { name: '戰神：諸神黃昏', query: '戰神 諸神黃昏', keywords: '諸神黃昏', exclude: '', chinese: false };
+  assert.equal(matchTitle('?M78電玩?PS4遊戲《戰神：諸神黃昏》光遊戲這遊戲有2我這是1別拍錯，裸無盒', g, 'PS4', '').ok, false);
+});
