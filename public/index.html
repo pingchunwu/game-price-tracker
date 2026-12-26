@@ -485,7 +485,7 @@ function rowHtml(m, cls) {
   if (m.bid) bits.push('競標');
   // Shopee pages need a sign-in, so its stock can't be checked; Feebee's copy can be out of date.
   if (m.source === 'feebee' && /蝦皮/.test(m.shop || '')) bits.push('蝦皮・可能已售完');
-  if (m.suspect) bits.push('價格異常低，可能是數位版');
+  if (m.suspect) bits.push(m.lowVsOthers ? `遠低於其他賣家（多在 ${money(m.lowVsOthers)} 左右），可能不是遊戲本體` : '價格異常低，可能是數位版');
   const full = [m.title, m.cond ? '賣家標示：' + m.cond : '', m.shop || ''].filter(Boolean).join('\n');
   return `<a class="row ${cls}${m.suspect ? ' sus' : ''}" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" title="${esc(full)}">
     <span class="p">${esc(money(m.price))}</span>

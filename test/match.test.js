@@ -162,3 +162,9 @@ test('an add-on entry named with "dlc" still finds the add-on, whose store title
   assert.equal(matchTitle('赤血沙漠：強化版 (簡體中文, 韓文, 英文, 繁體中文, 日文)', g, '', '').ok, false); // the game itself
   assert.equal(matchTitle('赤血沙漠豪華組合包 (中日英韓文版)', g, '', '').ok, false);
 });
+
+test('merch with the game name and a platform is still left out', () => {
+  const g = { name: '太空戰士 重生', query: '太空戰士 重生', keywords: '', exclude: '', chinese: false };
+  assert.equal(matchTitle('PS5 太空戰士 7 重生 杯套 杯袋(45)', g, 'PS5', '').ok, false);
+  assert.equal(matchTitle('PS5 太空戰士 7 重生 中文版 二手', g, 'PS5', '').ok, true);
+});
