@@ -56,3 +56,14 @@ test('bought games keep that mark through the sheet, and old rows without the co
   const row = toRow(b); delete row[COLS.bought];
   assert.equal(gamesFromRows([row])[0].bought, false);
 });
+
+test('a row added by hand without an ID gets one from its name, marked to be written back; repeats and left-over rows are counted', () => {
+  const csv = [HEADER.join(','), ',自己加的,,500,,,PS5,,,,,,,,', 'sabc12,重複,,500,,,PS5,,,,,,,,', 'sabc12,重複,,600,,,PS5,,,,,,,,', 'szz99,,,,,,,,,,,,,,'].join('\n');
+  const games = gamesFromDb(csv);
+  assert.equal(games.length, 2);
+  assert.equal(games[0].newId, true);
+  assert.match(games[0].id, /^s[a-z0-9]+$/);
+  assert.equal(games[1].newId, undefined);
+  assert.deepEqual(games.dupes, ['重複']);
+  assert.equal(games.strays, 1);
+});

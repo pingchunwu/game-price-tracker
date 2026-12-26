@@ -141,3 +141,15 @@ test('account-share and portable-copy listings (認證版, 隨身版 and the lik
   }
   assert.equal(matchTitle('PS5 巫師3 狂獵 完整版 中文版 二手', g, 'PS5').ok, true);
 });
+
+test('an add-on entry finds add-on listings; the base game still skips them', async () => {
+  const { isAddon } = await import('../lib/match.js');
+  const dlc = { name: '真・三國無雙 起源 DLC 夢幻四英傑', query: '夢幻四英傑', keywords: '夢幻四英傑, four heroes', exclude: '', chinese: true };
+  const base = { name: '真・三國無雙 起源', query: '真三國無雙 起源', keywords: '三國無雙 起源', exclude: '', chinese: true };
+  assert.equal(isAddon(dlc), true);
+  assert.equal(isAddon(base), false);
+  assert.equal(matchTitle('真・三國無雙 起源 DLC「夢幻四英傑」 (中文版)', dlc, '', '').ok, true);
+  assert.equal(matchTitle('真・三國無雙 起源 DLC「夢幻四英傑」 (中文版)', base, '', '').ok, false);
+  assert.equal(matchTitle('PS5 真三國無雙 起源 中文版', dlc, '', '').ok, false); // the base game is not the add-on
+  assert.equal(matchTitle('夢幻四英傑 序號 下載碼', dlc, '', '').ok, false); // codes are still left out
+});

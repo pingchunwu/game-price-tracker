@@ -510,7 +510,7 @@ function view(g) {
 const stamp = (iso) => new Date(Date.parse(iso) + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
 
 function historyOf(g, best) {
-  const pts = [...(g.oldName && g.oldName !== g.name ? state.history?.[g.oldName] || [] : []), ...(state.history?.[g.name] || [])].filter((p) => p.low);
+  const pts = (state.history?.[g.id] || []).filter((p) => p.low); // the server gathers each game's rows by ID and past names
   const now = state.results?.games?.[g.id]?.scannedAt || state.results?.scannedAt;
   const past = now ? pts.filter((p) => p.t < stamp(now)) : pts;
   return { past, prev: past[past.length - 1] };
@@ -686,7 +686,11 @@ function dbLine(res) {
   if (!state.sheet || !d) return '';
   if (!d.on) return d.script >= d.need ? '' : `<p>遊戲資料庫：試算表小程式要更新到第 ${d.need} 版</p>`;
   const s = res?.dbSync;
-  return s?.ok === false ? `<p>遊戲資料庫：這次的結果沒寫進試算表：${esc(s.error)}</p>` : '<p>遊戲資料庫：試算表「遊戲資料庫」分頁</p>';
+  const sh = state.sheet || {};
+  const extra = (sh.dupes?.length ? `<p>遊戲資料庫有 ${sh.dupes.length} 列和上面的列是同一款（${esc(sh.dupes.join('、'))}），網站只用最上面那列，下面的可以刪掉</p>` : '')
+    + (sh.strays ? `<p>遊戲資料庫有 ${sh.strays} 列只有 ID、沒有遊戲名稱，網站不會用到，可以刪掉</p>` : '')
+    + (sh.idError ? `<p>你新加的遊戲還沒寫上 ID：${esc(sh.idError)}</p>` : '');
+  return (s?.ok === false ? `<p>遊戲資料庫：這次的結果沒寫進試算表：${esc(s.error)}</p>` : '<p>遊戲資料庫：試算表「遊戲資料庫」分頁</p>') + extra;
 }
 function historyLine(res) {
   const h = res?.history;

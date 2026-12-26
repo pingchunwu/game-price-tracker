@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyRows, parseHistory, appendHistory, stamp, HISTORY_HEADER } from '../lib/history.js';
+import { historyRows, parseHistory, appendHistory, stamp, HISTORY_HEADER, historyByGame } from '../lib/history.js';
 import { mergePartial } from '../lib/merge.js';
 
 const games = [{ id: 'a', name: '戰神', max: 800 }, { id: 'b', name: '赤血沙漠', max: 1200 }, { id: 'c', name: '暫停', max: 500, enabled: false }];
@@ -11,8 +11,8 @@ const results = { scannedAt: '2026-12-20T08:48:00.000Z', games: {
 test('one history row per watched game, Taipei time, empty price when nothing in range', () => {
   assert.equal(stamp('2026-12-20T08:48:00.000Z'), '2026-12-20 16:48');
   assert.deepEqual(historyRows(results, games), [
-    ['2026-12-20 16:48', '戰神', 500, 690, 3, '=HYPERLINK("x")', 'u2'],
-    ['2026-12-20 16:48', '赤血沙漠', '', '', 0, '', ''],
+    ['2026-12-20 16:48', '戰神', 500, 690, 3, '=HYPERLINK("x")', 'u2', 'a'],
+    ['2026-12-20 16:48', '赤血沙漠', '', '', 0, '', '', 'b'],
   ]);
 });
 
@@ -49,4 +49,17 @@ test('scan parts merge into the saved results and keep older games until their t
   assert.deepEqual(m2.status.ruten, { ok: 5, failed: 1, errors: ['x'] });
   assert.equal(m2.durationMs, 15);
   assert.deepEqual(m2.games.b.matches, []);
+});
+
+test('history stays with a game by ID: rows with its ID, and older rows under any name it had', () => {
+  const csv = [HISTORY_HEADER.map((h) => `"${h}"`).join(','),
+    '"2026-12-19 8:00","諸神黃昏","720","","2","",""',          // before the move, old name, no ID
+    '"2026-12-26 4:04","戰神：諸神黃昏","500","","3","",""',      // after the move, official name, no ID
+    '"2026-12-27 9:00","戰神：諸神黃昏","480","","3","","","sx1"', // with ID
+    '"2026-12-28 10:00","God of War Ragnarok","470","","3","","","sx1"', // renamed, still the same ID
+  ].join('\n');
+  const h = parseHistory(csv);
+  const renamed = [{ id: 'sx1', name: 'God of War Ragnarok', oldName: '諸神黃昏' }];
+  const pts = historyByGame(h, renamed, { '戰神：諸神黃昏': 'sx1', 諸神黃昏: 'sx1' }).sx1;
+  assert.deepEqual(pts.map((p) => p.low), [720, 500, 480, 470]);
 });
