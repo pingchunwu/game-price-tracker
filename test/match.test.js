@@ -168,3 +168,9 @@ test('merch with the game name and a platform is still left out', () => {
   assert.equal(matchTitle('PS5 太空戰士 7 重生 杯套 杯袋(45)', g, 'PS5', '').ok, false);
   assert.equal(matchTitle('PS5 太空戰士 7 重生 中文版 二手', g, 'PS5', '').ok, true);
 });
+
+test('one disc of a two-disc game is not the game', () => {
+  const g = { name: '戰神：諸神黃昏', query: '戰神 諸神黃昏', keywords: '諸神黃昏', exclude: '', chinese: false };
+  assert.equal(matchTitle('⭐M78電玩⭐PS4遊戲《戰神：諸神黃昏》光盤遊戲盤這遊戲有2盤我這是1盤別拍錯，裸盤無盒。', g, 'PS4', '').ok, false);
+  assert.equal(matchTitle('【中古】PS4 戰神 諸神黃昏 中文版', g, 'PS4', '').ok, true);
+});
