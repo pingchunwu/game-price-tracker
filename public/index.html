@@ -684,13 +684,14 @@ async function maybeMigrate() {
 function dbLine(res) {
   const d = state.db;
   if (!state.sheet || !d) return '';
-  if (!d.on) return d.script >= d.need ? '' : `<p>遊戲資料庫：試算表小程式要更新到第 ${d.need} 版</p>`;
+  if (!d.on) return d.script >= 3 ? '' : `<p>遊戲資料庫：試算表小程式要更新到第 ${d.need} 版</p>`;
+  const old = d.script && d.script < d.need ? `<p>試算表小程式還是第 ${d.script} 版，更新到第 ${d.need} 版後，新加的遊戲會自動有 ID，舊的價格歷史也會補上 ID</p>` : '';
   const s = res?.dbSync;
   const sh = state.sheet || {};
   const extra = (sh.dupes?.length ? `<p>遊戲資料庫有 ${sh.dupes.length} 列和上面的列是同一款（${esc(sh.dupes.join('、'))}），網站只用最上面那列，下面的可以刪掉</p>` : '')
     + (sh.strays ? `<p>遊戲資料庫有 ${sh.strays} 列只有 ID、沒有遊戲名稱，網站不會用到，可以刪掉</p>` : '')
     + (sh.idError ? `<p>你新加的遊戲還沒寫上 ID：${esc(sh.idError)}</p>` : '');
-  return (s?.ok === false ? `<p>遊戲資料庫：這次的結果沒寫進試算表：${esc(s.error)}</p>` : '<p>遊戲資料庫：試算表「遊戲資料庫」分頁</p>') + extra;
+  return (s?.ok === false ? `<p>遊戲資料庫：這次的結果沒寫進試算表：${esc(s.error)}</p>` : '<p>遊戲資料庫：試算表「遊戲資料庫」分頁</p>') + old + extra;
 }
 function historyLine(res) {
   const h = res?.history;

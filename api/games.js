@@ -1,7 +1,7 @@
 import { authorized, deny } from '../lib/auth.js';
 import { getJSON, setJSON } from '../lib/store.js';
 import { cleanGames, cleanTweaks, cleanDbGames, loadGamesInfo } from '../lib/games.js';
-import { migrationRows, upsertRows, toRow, stateRow, gamesFromRows as dbGamesFromRows, scriptVersion, SCRIPT_VERSION } from '../lib/db.js';
+import { migrationRows, upsertRows, toRow, stateRow, gamesFromRows as dbGamesFromRows, scriptVersion, SCRIPT_VERSION, FILL_VERSION, callScript } from '../lib/db.js';
 import { stamp } from '../lib/history.js';
 import { sheetUrl } from '../lib/sheet.js';
 import { addGameToSheet } from '../lib/history.js';
@@ -16,6 +16,12 @@ export default async function handler(req, res) {
     const db = sheetUrl() ? await getJSON('db') : null;
     // { migrate: true }: copy today's list (with your edits, official names and condition 全部) into the
     // sheet's 遊戲資料庫 tab, keeping a copy of the old list here first.
+    // { emptyHistory: 'count' | 'remove' }: the history rows with no lowest price (written before those stopped).
+    if (body?.emptyHistory === 'count' || body?.emptyHistory === 'remove') {
+      const v = await scriptVersion({ fresh: true });
+      if (!(v.version >= FILL_VERSION)) throw new Error('試算表小程式要更新到第 4 版');
+      return res.status(200).json(await callScript(body.emptyHistory === 'remove' ? 'removeEmptyHistory' : 'countEmptyHistory', { tab: '價格歷史' }));
+    }
     if (sheetUrl() && body?.migrate) {
       if (db?.on) return res.status(200).json({ ...(await loadGamesInfo()), already: true });
       const v = await scriptVersion({ fresh: true });

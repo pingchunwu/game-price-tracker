@@ -1,11 +1,13 @@
-// 二手遊戲價格追蹤：試算表小程式（第 3 版）
+// 二手遊戲價格追蹤：試算表小程式（第 4 版）
 // 貼到你的 Google 試算表（擴充功能 → Apps Script），把全部內容換成這個檔案，改好 SECRET，按儲存，
 // 再到「部署 → 管理部署作業 → 筆的圖示 → 版本：新版本 → 部署」。網址不會變。
-// Tracker sheet script, version 3: price history rows, plus the 遊戲資料庫 tab that holds every game and setting.
-// It only writes when the request carries your secret. It never deletes rows or columns.
+// Tracker sheet script, version 4: price history rows, plus the 遊戲資料庫 tab that holds every game and setting.
+// Version 4 also gives a game you add in 遊戲資料庫 its ID as soon as you type its name, and fills the ID column
+// of older 價格歷史 rows. The site only writes when the request carries your secret. Rows are deleted only when the
+// site asks for the empty history rows to go, which it does only after you say yes.
 
 const SECRET = '換成你自己想的一串字'; // Replace with your own secret, and put the same value in Vercel as HISTORY_SECRET.
-const VERSION = 3;
+const VERSION = 4;
 
 function doPost(e) {
   try {
@@ -16,6 +18,9 @@ function doPost(e) {
     if (body.action === 'ping') return reply({ ok: true, version: VERSION });
     if (body.action === 'upsert') return reply(upsert(body));
     if (body.action === 'addGame') return reply(addGame(body.game || {}));
+    if (body.action === 'fillHistoryIds') return reply(fillHistoryIds(body));
+    if (body.action === 'countEmptyHistory') return reply(emptyHistory(body, false));
+    if (body.action === 'removeEmptyHistory') return reply(emptyHistory(body, true));
     return reply(appendHistory(body));
   } catch (err) {
     return reply({ ok: false, error: String(err), version: VERSION });
@@ -104,6 +109,81 @@ function addGame(g) {
   row[ti] = title; row[pi] = price; if (ci >= 0 && g.consoles) row[ci] = String(g.consoles);
   sh.appendRow(row);
   return { ok: true, added: true, version: VERSION };
+}
+
+// When you type a game's name in 遊戲資料庫 and its ID cell is empty, give it an ID right away.
+// This runs by itself on your own edits (a simple trigger), with no setup.
+function onEdit(e) {
+  if (!e || !e.range) return;
+  const sh = e.range.getSheet();
+  if (sh.getName() !== '遊戲資料庫') return;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map((c) => String(c).trim());
+  const ic = head.indexOf('ID') + 1, nc = head.indexOf('遊戲名稱') + 1;
+  if (ic < 1 || nc < 1) return;
+  const r0 = Math.max(2, e.range.getRow()), r1 = e.range.getLastRow();
+  if (r1 < r0) return;
+  const n = r1 - r0 + 1;
+  const names = sh.getRange(r0, nc, n, 1).getValues(), ids = sh.getRange(r0, ic, n, 1).getValues();
+  let changed = false;
+  for (let i = 0; i < n; i++) {
+    if (String(names[i][0]).trim() && !String(ids[i][0]).trim()) { ids[i][0] = newId(); changed = true; }
+  }
+  if (changed) sh.getRange(r0, ic, n, 1).setValues(ids);
+}
+const newId = () => 'g' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase();
+
+// Older 價格歷史 rows have no ID: fill it from the game's name. names maps every name a game has had to its ID.
+function fillHistoryIds(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(String(body.tab || '價格歷史'));
+    const names = body.names || {};
+    if (!sh || sh.getLastRow() < 2) return { ok: true, filled: 0, version: VERSION };
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map((c) => String(c).trim());
+    let ic = head.indexOf('ID') + 1;
+    const nc = (head.indexOf('遊戲') + 1) || 2;
+    if (ic < 1) { ic = head.length + 1; sh.getRange(1, ic).setValue('ID').setFontWeight('bold'); }
+    const n = sh.getLastRow() - 1;
+    const nm = sh.getRange(2, nc, n, 1).getValues(), ids = sh.getRange(2, ic, n, 1).getValues();
+    let filled = 0, unknown = 0;
+    for (let i = 0; i < n; i++) {
+      if (String(ids[i][0]).trim()) continue;
+      const id = names[String(nm[i][0]).trim()];
+      if (id) { ids[i][0] = id; filled++; } else unknown++;
+    }
+    if (filled) sh.getRange(2, ic, n, 1).setValues(ids);
+    return { ok: true, filled, unknown, version: VERSION };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// History rows with no lowest price (nothing was in range that time): count them, or remove them when asked.
+function emptyHistory(body, remove) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(String(body.tab || '價格歷史'));
+    if (!sh || sh.getLastRow() < 2) return { ok: true, empty: 0, removed: 0, version: VERSION };
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map((c) => String(c).trim());
+    const pc = (head.indexOf('最低價') + 1) || 3, nc = (head.indexOf('遊戲') + 1) || 2;
+    const n = sh.getLastRow() - 1;
+    const p = sh.getRange(2, pc, n, 1).getValues(), nm = sh.getRange(2, nc, n, 1).getValues();
+    const rows = [];
+    for (let i = 0; i < n; i++) if (String(nm[i][0]).trim() && String(p[i][0]).trim() === '') rows.push(i + 2);
+    if (remove && rows.length) {
+      // Keep the other rows in order, then trim the leftover rows at the bottom (one write, not one per row).
+      const w = sh.getLastColumn(), all = sh.getRange(2, 1, n, w).getValues();
+      const gone = {}; rows.forEach((r) => { gone[r] = true; });
+      const keep = all.filter((_, i) => !gone[i + 2]);
+      if (keep.length) sh.getRange(2, 1, keep.length, w).setValues(keep);
+      sh.deleteRows(2 + keep.length, rows.length);
+    }
+    return { ok: true, empty: rows.length, removed: remove ? rows.length : 0, version: VERSION };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function reply(obj) {

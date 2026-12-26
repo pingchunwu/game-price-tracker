@@ -8,11 +8,10 @@ const results = { scannedAt: '2026-12-20T08:48:00.000Z', games: {
   a: { matches: [{ price: 690, title: 'PS5 戰神', url: 'https://www.ruten.com.tw/item/1/' }, { price: 500, title: '=HYPERLINK("x")', url: 'u2' }, { price: 750, title: 't', url: 'u3' }] },
   b: { matches: [] } } };
 
-test('one history row per watched game, Taipei time, empty price when nothing in range', () => {
+test('one history row per watched game that found something in range, Taipei time; nothing in range adds no row', () => {
   assert.equal(stamp('2026-12-20T08:48:00.000Z'), '2026-12-20 16:48');
   assert.deepEqual(historyRows(results, games), [
     ['2026-12-20 16:48', '戰神', 500, 690, 3, '=HYPERLINK("x")', 'u2', 'a'],
-    ['2026-12-20 16:48', '赤血沙漠', '', '', 0, '', '', 'b'],
   ]);
 });
 
@@ -28,9 +27,10 @@ test('appendHistory posts rows with the secret, and is skipped until set up', as
   process.env.HISTORY_URL = 'https://script.google.com/macros/s/EXAMPLE/exec'; process.env.HISTORY_SECRET = 's3';
   let sent;
   const r = await appendHistory(results, games, async (url, opts) => { sent = { url, body: JSON.parse(opts.body) }; return { status: 200, text: async () => '{"ok":true,"rows":2}' }; });
-  assert.deepEqual(r, { ok: true, rows: 2 });
+  assert.deepEqual(r, { ok: true, rows: 1 });
   assert.equal(sent.body.secret, 's3');
-  assert.equal(sent.body.rows.length, 2);
+  assert.equal(sent.body.rows.length, 1);
+  assert.deepEqual(await appendHistory({ ...results, games: { a: { matches: [] } } }, games, async () => { throw new Error('nothing to send'); }), { ok: true, rows: 0 });
   await assert.rejects(appendHistory(results, games, async () => ({ status: 200, text: async () => '{"ok":false,"error":"wrong secret"}' })), /wrong secret/);
   await assert.rejects(appendHistory(results, games, async () => ({ status: 200, text: async () => '<html>sign in</html>' })), /JSON/);
   delete process.env.HISTORY_URL; delete process.env.HISTORY_SECRET;
