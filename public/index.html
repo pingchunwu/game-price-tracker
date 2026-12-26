@@ -755,6 +755,7 @@ $('bulk').addEventListener('click', async (e) => {
   const buy = b.dataset.bulk === 'buy', ids = new Set(checked);
   const games = state.games.map((g) => (ids.has(g.id) ? { ...g, bought: buy } : g));
   $('bulk').querySelectorAll('button').forEach((x) => (x.disabled = true));
+  $('bulk').querySelector('.grow').textContent = '儲存到試算表中…';
   try {
     const j = await api('/api/games', { method: 'PUT', body: JSON.stringify({ games }) });
     state.games = j.games; if ('sheet' in j) state.sheet = j.sheet;
