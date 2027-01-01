@@ -99,7 +99,7 @@ test('the Edit page can set a min and a max for a sheet game', async () => {
   const { cleanTweaks } = await import('../lib/games.js');
   const rows = [{ title: '赤血沙漠', price: 1100, consoles: [] }];
   const plain = gamesFromRows(rows, {})[0];
-  assert.deepEqual([plain.min, plain.max, plain.maxOverride], [null, 1200, null]);
+  assert.deepEqual([plain.min, plain.max, plain.maxOverride], [null, 1100, null]);
   const t = cleanTweaks([{ ...plain, min: 500, maxOverride: 1500 }]);
   const g = gamesFromRows(rows, t)[0];
   assert.deepEqual([g.min, g.max, g.maxOverride], [500, 1500, 1500]);

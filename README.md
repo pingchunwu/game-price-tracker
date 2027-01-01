@@ -12,10 +12,10 @@ A small web app on your own Vercel account. Every day at 08:00 (Taipei) it searc
 - 暫停追蹤某款遊戲
 
 ### 用 Google 試算表管理清單 Use a Google Sheet (optional)
-設定 `SHEET_URL` 後，每次掃描都會讀你的試算表，價格上限是表格數字 +100。試算表要設成「知道連結的任何人：檢視者」。
+設定 `SHEET_URL` 後，每次掃描都會讀你的試算表，價格上限就是表格數字。試算表要設成「知道連結的任何人：檢視者」。
 欄位用標題辨認：遊戲名稱欄（Title / 遊戲 / 名稱）、價格欄（Lowest / 最低 / 價格），可選的主機欄（Console / 主機，例如 PS5、PS4）。
 
-With `SHEET_URL` set, every scan reads the sheet and matches listings up to each price + 100. Share the sheet as "Anyone with the link: Viewer". Columns are found by header: a title column, a price column, and an optional console column.
+With `SHEET_URL` set, every scan reads the sheet and matches listings up to each price. Share the sheet as "Anyone with the link: Viewer". Columns are found by header: a title column, a price column, and an optional console column.
 
 沒設 `SHEET_URL` 時，清單存在網站裡，可以在「編輯清單」新增、刪除，一開始放了 3 款範例遊戲。 Without it, the list lives in the app and starts with 3 example games.
 

@@ -381,7 +381,7 @@ dialog.pick form{display:flex;flex-direction:column;max-height:inherit}
       <div class="acts"><button class="btn" type="button" id="addBtn">新增遊戲</button></div>
       <form class="edit hidden" id="addForm" style="border:1px solid var(--line);border-radius:var(--r);margin-top:12px">
         <label>遊戲名稱<input type="text" name="name" required maxlength="80"></label>
-        <label>表格價格（新台幣）<em>搜尋上限會是這個價格 +100</em><input type="number" name="price" inputmode="numeric" min="1" required></label>
+        <label>表格價格（新台幣）<em>這就是搜尋上限</em><input type="number" name="price" inputmode="numeric" min="1" required></label>
         <div><div style="font-size:13px;font-weight:500;margin-bottom:6px">平台</div><div class="chips"><label><input type="checkbox" name="plat" value="PS5" checked>PS5</label><label><input type="checkbox" name="plat" value="PS4" checked>PS4</label><label><input type="checkbox" name="plat" value="Switch 2">Switch 2</label><label><input type="checkbox" name="plat" value="Switch">Switch</label><label><input type="checkbox" name="plat" value="Xbox">Xbox</label></div></div>
         <div class="acts"><button class="btn pri" type="submit">加進試算表</button></div>
       </form>
@@ -1035,7 +1035,7 @@ const dbMode = () => !!state.db?.on;
 function renderEditor() {
   $('edList').innerHTML = draft.map((g, i) => editing === i ? formHtml(g, i) : `
     <div class="ed-row"><div class="grow ${g.enabled === false ? 'off' : ''}"><b>${esc(g.name || '(未命名)')}</b>
-      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? (g.maxOverride ? '（自訂上限）' : '（表格 $' + esc(g.sheetPrice) + ' +100）') : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停' : ''}</small></div>
+      <small>${(g.min ? '$' + g.min + ' – ' : '≤ ') + '$' + esc(g.max ?? '?')}${g.fromSheet ? (g.maxOverride ? '（自訂上限）' : '（表格價格）') : ''} · ${esc(g.platforms.join(' / '))} · ${esc(COND[g.condition])}${g.chinese ? ' · 中文' : ''}${g.enabled === false ? ' · 暫停' : ''}</small></div>
       <button class="btn" type="button" data-edit="${i}">編輯</button></div>`).join('');
   if (editing !== null) document.querySelector('form.edit input')?.focus();
 }
@@ -1050,10 +1050,10 @@ function formHtml(g, i) {
     <label>標題必須含 <em>逗號分隔代表「或」；同一組內空格代表「都要」</em><input type="text" name="keywords" value="${esc(g.keywords)}"></label>
     <label>排除字詞 <em>標題有這些字就不算，用逗號分隔</em><input type="text" name="exclude" value="${esc(g.exclude)}"></label>
     <div><div style="font-size:14px;font-weight:500;margin-bottom:6px">平台</div><div class="chips">${PLATS.map((p) => `<label><input type="checkbox" name="plat" value="${esc(p)}" ${g.platforms.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('')}</div></div>
-    ${g.fromDb ? `<label>表格價格（新台幣）<em>搜尋上限預設是這個價格 +100</em><input type="number" name="sheetPrice" inputmode="numeric" min="1" value="${esc(g.sheetPrice ?? '')}"></label>` : ''}
+    ${g.fromDb ? `<label>表格價格（新台幣）<em>沒填最高價時，這就是搜尋上限</em><input type="number" name="sheetPrice" inputmode="numeric" min="1" value="${esc(g.sheetPrice ?? '')}"></label>` : ''}
     ${g.fromSheet ? `<div class="two">
       <label>最低價（新台幣）<em>沒填就自動略過低於上限兩成的價格</em><input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
-      <label>最高價（新台幣）<em>沒填就用表格價格 +100${g.sheetPrice ? `（$${esc(g.sheetPrice + 100)}）` : ''}</em><input type="number" name="maxo" inputmode="numeric" min="1" value="${esc(g.maxOverride ?? '')}" placeholder="${g.sheetPrice ? esc(g.sheetPrice + 100) : ''}"></label>
+      <label>最高價（新台幣）<em>沒填就用表格價格${g.sheetPrice ? `（$${esc(g.sheetPrice)}）` : ''}</em><input type="number" name="maxo" inputmode="numeric" min="1" value="${esc(g.maxOverride ?? '')}" placeholder="${g.sheetPrice ? esc(g.sheetPrice) : ''}"></label>
     </div>` : `<div class="two">
       <label>最低價（新台幣）<input type="number" name="min" inputmode="numeric" min="0" value="${esc(g.min ?? '')}"></label>
       <label>最高價（新台幣）<input type="number" name="max" inputmode="numeric" min="1" value="${esc(g.max ?? '')}" required></label>
@@ -1090,7 +1090,7 @@ $('edList').addEventListener('submit', (e) => {
   draft[i] = { ...g0, isNew: false, en: g0.fromDb ? (d.get('en') || '').trim() : g0.en, sheetPrice: sp, name: g0.fromSheet && !g0.fromDb ? g0.name : d.get('name').trim(), query: d.get('query').trim(), keywords: d.get('keywords').trim(), exclude: d.get('exclude').trim(),
     platforms: plats, min: d.get('min') ? +d.get('min') : null,
     maxOverride: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : null) : g0.maxOverride,
-    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : sp + 100) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on', bought: d.get('bought') === 'on' };
+    max: g0.fromSheet ? (d.get('maxo') ? +d.get('maxo') : sp) : +d.get('max'), condition: d.get('condition'), chinese: d.get('chinese') === 'on', enabled: d.get('enabled') === 'on', bought: d.get('bought') === 'on' };
   editing = null; renderEditor();
   saveDraft(f.querySelector('[type=submit]'));
 });

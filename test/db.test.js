@@ -8,7 +8,7 @@ test('a game written as a sheet row reads back the same', () => {
   const [g] = cleanDbGames([{ name: '戰神：諸神黃昏', en: 'God of War Ragnarök', sheetPrice: 700, min: 300, platforms: ['PS5'], condition: 'any', chinese: true, query: '諸神黃昏', keywords: '諸神黃昏, ragnarok', exclude: '刺客', oldName: '諸神黃昏' }]);
   const back = gamesFromRows([toRow(g)])[0];
   for (const k of ['id', 'name', 'en', 'sheetPrice', 'min', 'max', 'platforms', 'condition', 'chinese', 'enabled', 'query', 'keywords', 'exclude', 'oldName']) assert.deepEqual(back[k], g[k], k);
-  assert.equal(back.max, 800);
+  assert.equal(back.max, 700); // the cap is the sheet price
   assert.equal(toRow(g)[COLS.condition], '全部');
 });
 
@@ -32,7 +32,7 @@ test('columns are found by header, extra columns are ignored, and empty rows ski
   const csv = `"備註","遊戲名稱","ID","表格價格","主機","狀態"\n"x","巫師3：狂獵","abc12","350","PS4","二手"\n"","","","",""`;
   const [g] = gamesFromDb(csv);
   assert.equal(g.id, 'abc12');
-  assert.equal(g.max, 450);
+  assert.equal(g.max, 350);
   assert.deepEqual(g.platforms, ['PS4']);
   assert.equal(g.condition, 'used');
   assert.equal(gamesFromDb('a,b\n1,2'), null);

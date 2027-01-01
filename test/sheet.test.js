@@ -45,12 +45,12 @@ test('rows: header found, blank titles and missing prices skipped, 1,100 read as
   ]);
 });
 
-test('games: max is the sheet price + 100, duplicates keep the lower price, search words filled in', () => {
+test('games: max is the sheet price, duplicates keep the lower price, search words filled in', () => {
   const games = gamesFromRows(sheetRows(CSV));
   const by = Object.fromEntries(games.map((g) => [g.name, g]));
   assert.equal(games.length, 8);
-  assert.equal(by['赤血沙漠'].max, 1200);
-  assert.equal(by['聖獸之王'].max, 900);
+  assert.equal(by['赤血沙漠'].max, 1100);
+  assert.equal(by['聖獸之王'].max, 800);
   assert.equal(by['聖獸之王'].sheetPrice, 800);
   assert.equal(by['Lost legacy'].query, '失落的遺產');
   assert.equal(by['Relink'].exclude, '無盡黃昏, endless');
@@ -70,7 +70,7 @@ test('tweaks from the Edit page win over the built-in words', () => {
   assert.deepEqual(g.platforms, ['PS5']);
   assert.equal(g.chinese, false);
   assert.equal(g.enabled, false);
-  assert.equal(g.max, 550);
+  assert.equal(g.max, 450);
 });
 
 test('a private sheet (Google sign-in page) is reported plainly', async () => {
